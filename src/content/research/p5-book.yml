@@ -7,7 +7,7 @@ description: >-
   The documentation and workshop show how to make everything from folded zines to generative
   books and portfolios.
 link: https://p5-book.vercel.app/
-linkLabel: View more
+linkLabel: Read the p5.book documentation
 og: "[video] https://p5-book.vercel.app/"
 links:
   - label: Start with a workshop

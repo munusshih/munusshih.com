@@ -46,13 +46,6 @@ const DATASETS = [
     tabEnvKeys: ["EDUCATION_TAB_NAME"],
   },
   {
-    key: "lab",
-    fallback: "src/docs/lab.yml",
-    defaultTab: "Lab",
-    urlEnvKeys: ["LAB_SHEET_URL"],
-    tabEnvKeys: ["LAB_TAB_NAME"],
-  },
-  {
     key: "writing",
     fallback: "src/docs/writing.yml",
     defaultTab: "Writing",

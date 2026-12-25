@@ -12,26 +12,31 @@ const {
 } = Astro.props;
 import DraggableCard from "@/components/global/DraggableCard.astro";
 import HeroSketch from "@/components/global/HeroSketch.astro";
-import { SITE_DESCRIPTION } from "../../consts";
+import { HOME_INTRO, SITE_DESCRIPTION } from "../../consts";
 import { parseMarkdown } from "@/utils/markdown.js";
 import ExternalLinkArrow from "@/components/utils/ExternalLinkArrow.astro";
 import { externalLinkAttrs } from "@/utils/externalLinks.js";
 
+// The primary card can come from the live sheet or the bundled YAML.
+// Only migrate the original introduction. Preserve later editorial changes.
+const originalIntro = "Munus Shih is a Taiwanese Minnan-Hakka creative coder, artist, educator, and organizer based in New York City. His work connects open-source software, collective publishing, teaching, and community infrastructure.";
+const isProfile = variant === "trinity";
 const cardBackground = background ?? "black";
 const cardTextColor = textColor ?? "white";
 const hasBody = typeof body === "string" && body.trim().length > 0;
+const useProfileCopy = isProfile && (!hasBody || body.trim() === originalIntro);
 const introBody = hasBody
   ? body
   : variant === "trinity"
     ? ""
     : SITE_DESCRIPTION;
 const hasCustomHref = Boolean(linkHref);
-const introLinkHref = linkHref || "/about";
+const introLinkHref = linkHref || "/about/";
 const introLinkLabel =
   linkContent ||
   linkLabel ||
   (hasCustomHref ? "Learn more" : "Learn more about me");
-const introBodyHtml = introBody ? parseMarkdown(introBody) : "";
+const introBodyHtml = !useProfileCopy && introBody ? parseMarkdown(introBody) : "";
 ---
 
 <DraggableCard>
@@ -51,9 +56,9 @@ const introBodyHtml = introBody ? parseMarkdown(introBody) : "";
         </a>
       )
     }
-    <div class="mt-4 flex min-h-0 flex-1 flex-col gap-3">
+    <div class:list={["flex min-h-0 flex-1 flex-col gap-3", !useProfileCopy && "mt-4"]}>
       {
-        variant === "trinity" ? (
+        isProfile ? (
           <div class="trinity-wrapper">
             <div
               class="trinity-canvas"
@@ -62,9 +67,9 @@ const introBodyHtml = introBody ? parseMarkdown(introBody) : "";
               aria-label="Munus practice map connecting code, commons, and community through p5 tools, publishing, teaching, and organizing"
             />
             <ul class="trinity-links" aria-label="Explore my practice">
-              {links?.map(({ label, href }) => (
+              {links?.map(({ node, label, href, title }) => (
                 <li>
-                  <a href={href} data-trinity-link>
+                  <a href={href} data-trinity-link={node} aria-label={title} title={title}>
                     {label}
                   </a>
                 </li>
@@ -75,6 +80,11 @@ const introBodyHtml = introBody ? parseMarkdown(introBody) : "";
           <HeroSketch />
         )
       }
+      {isProfile && (
+        <h1 class:list={["body1 shrink-0 text-balance", !useProfileCopy && "sr-only"]}>
+          {HOME_INTRO}
+        </h1>
+      )}
       {
         introBodyHtml && (
           <div
@@ -90,20 +100,14 @@ const introBodyHtml = introBody ? parseMarkdown(introBody) : "";
       position: relative;
       margin-inline: 0;
       width: 100%;
-      height: 100%;
+      aspect-ratio: 100 / 96;
       min-height: 0;
       container-type: inline-size;
     }
 
     .trinity-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
       position: absolute;
       inset: 0;
-      align-items: center;
-      justify-content: center;
-      align-content: center;
       pointer-events: none;
     }
 
@@ -114,29 +118,37 @@ const introBodyHtml = introBody ? parseMarkdown(introBody) : "";
       place-items: center;
       transform: translate(-50%, -50%);
       width: 25%;
-      height: 26%;
+      aspect-ratio: 1;
       border-radius: 50%;
       border: 1px solid currentColor;
       color: white;
       font-size: max(12px, 3.7cqi);
     }
 
-    .trinity-links li:nth-child(1) [data-trinity-link] {
-      left: 19%;
-      top: 26%;
+    [data-trinity-link="software"] {
+      left: 17%;
+      top: 20%;
     }
 
-    .trinity-links li:nth-child(2) [data-trinity-link] {
-      left: 81%;
-      top: 26%;
+    [data-trinity-link="commons"] {
+      left: 83%;
+      top: 20%;
     }
 
-    .trinity-links li:nth-child(3) [data-trinity-link] {
+    [data-trinity-link="community"] {
       left: 50%;
-      top: 82%;
+      top: 80%;
+    }
+
+    [data-trinity-link="munus"] {
+      left: 50%;
+      top: 40%;
+      width: 23.25%;
     }
 
     .trinity-canvas[data-drawn] + .trinity-links [data-trinity-link] {
+      left: 0;
+      top: 0;
       border-color: transparent;
     }
 
@@ -146,22 +158,16 @@ const introBodyHtml = introBody ? parseMarkdown(introBody) : "";
     }
 
     .trinity-canvas {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      background: transparent;
+      position: absolute;
+      inset: 0;
       width: 100%;
-      aspect-ratio: 100 / 96;
       overflow: hidden;
     }
 
     .trinity-canvas :global(canvas) {
       display: block;
-      margin-inline: auto;
-      width: 100% !important;
-      max-width: none;
-      height: auto !important;
-      max-height: none;
+      width: 100%;
+      height: 100%;
     }
 
     @media (prefers-reduced-motion: no-preference) {

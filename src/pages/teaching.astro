@@ -1,6 +1,6 @@
 ---
 import BasicLayout from "@/layouts/Basic.astro";
-import { SITE_TITLE, SITE_DESCRIPTION } from "@/consts";
+import { SITE_TITLE } from "@/consts";
 import { prepareAndSortContent, parseLooseDate } from "@/scripts/cleanDate.js";
 import { getTeachingEntries } from "@/data/contentSources.js";
 import { localMediaPath } from "@/utils/mediaMetadata.js";
@@ -163,7 +163,7 @@ const sections = [
 
 <BasicLayout
   title={`Teaching — ${SITE_TITLE}`}
-  description={`${SITE_DESCRIPTION} - Teaching`}
+  description="Courses and workshops taught by Munus Shih at Pratt Institute, Parsons, and the School for Poetic Computation, with links to syllabi and class projects."
   image={`/assets/og/pages/teaching.jpg`}
 >
   <main id="main-content" tabindex="-1" class="w-full">

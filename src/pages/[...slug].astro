@@ -4,7 +4,7 @@ import BlogPost from "@/layouts/BlogPost.astro";
 import { render } from "astro:content";
 
 export async function getStaticPaths() {
-  const posts = await getCollection("work");
+  const posts = await getCollection("work", ({ data }) => data.publishPage);
   return posts.map((post) => ({
     params: { slug: post.id },
     props: post,

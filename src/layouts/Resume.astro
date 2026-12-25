@@ -1,6 +1,15 @@
 ---
 import BaseHead from "@/components/global/BaseHead.astro";
 const { title, description, image } = Astro.props;
+const sizes = [
+  { name: "Letter", width: 8.5, height: 11, unit: "in" },
+  { name: "Legal", width: 8.5, height: 14, unit: "in" },
+  { name: "Tabloid", width: 11, height: 17, unit: "in" },
+  { name: "A3", width: 297, height: 420, unit: "mm" },
+  { name: "A4", width: 210, height: 297, unit: "mm" },
+  { name: "A5", width: 148, height: 210, unit: "mm" },
+  { name: "B5", width: 176, height: 250, unit: "mm" },
+];
 ---
 
 <!doctype html>
@@ -8,19 +17,461 @@ const { title, description, image } = Astro.props;
   <head>
     <BaseHead title={title} description={description} image={image} />
   </head>
-  <body class="relative flex flex-col">
-    <slot />
-    <script src="../scripts/fadeIn.js"></script>
+  <body>
+    <div id="reader-tools" role="group" aria-label="CV controls" hidden>
+      <div class="body1 flex items-center justify-self-start">
+        <a href="/about/" class="heading2 tracking-tight !no-underline" aria-label="Munus Shih, About">Munus Shih</a>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" id="paper-size" aria-haspopup="dialog" aria-controls="paper-dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 2h9l5 5v15H5zM14 2v6h5" />
+          </svg>
+          <span id="paper-label">Letter</span>
+          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        <button type="button" id="zoom-out" aria-label="Zoom out" title="Zoom out">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+        </button>
+        <div class="scale">
+          <output aria-live="polite" id="zoom-value"></output>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          <select id="zoom" aria-label="CV zoom">
+            <option value="auto">Automatic</option>
+            <option value="width">Fit width</option>
+            <option value="page">Fit page</option>
+            {[25, 33, 50, 67, 75, 90, 100, 110, 125, 150, 175, 200, 250, 300].map(level => (
+              <option value={level}>{level}%</option>
+            ))}
+          </select>
+        </div>
+        <button type="button" id="zoom-in" aria-label="Zoom in" title="Zoom in">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" /></svg>
+        </button>
+        <button type="button" id="fit-width" aria-label="Fit to width" title="Fit to width">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 4v16M22 4v16M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3" />
+          </svg>
+        </button>
+      </div>
+      <button type="button" id="print-resume-btn">
+        Print CV
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 11h.01" />
+        </svg>
+      </button>
+    </div>
+    <dialog id="paper-dialog" aria-labelledby="paper-title">
+      <div class="dialog-heading">
+        <h2 id="paper-title">Paper size</h2>
+        <button type="button" id="paper-close" aria-label="Close paper sizes">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" /></svg>
+        </button>
+      </div>
+      <div class="paper-row paper-columns" aria-hidden="true">
+        <span>Size</span><span>Width</span><span>Height</span><span>Unit</span>
+      </div>
+      {sizes.map(({ name, width, height, unit }) => (
+        <button type="button" class="paper-row preset" data-name={name} data-width={width} data-height={height} data-unit={unit}
+          aria-label={`${name}, ${width} × ${height} ${unit}`}>
+          <span>{name}</span>
+          <span>{width}</span>
+          <span>{height}</span>
+          <span>{unit}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6" /></svg>
+        </button>
+      ))}
+      <form id="custom-size">
+        <div class="paper-row">
+          <span>Custom</span>
+          <input required type="number" step="any" inputmode="decimal" id="paper-width" aria-label="Width" />
+          <input required type="number" step="any" inputmode="decimal" id="paper-height" aria-label="Height" />
+          <div class="unit-field">
+            <select aria-label="Units" id="paper-unit">
+              <option value="in">in</option>
+              <option value="mm">mm</option>
+            </select>
+            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </div>
+        </div>
+        <button type="submit">Apply custom size</button>
+      </form>
+    </dialog>
+    <div id="cv-viewport" role="region" aria-label="Curriculum vitae" tabindex="0">
+      <div id="cv-frame">
+        <div id="cv-paper"><slot /></div>
+      </div>
+    </div>
+    <script src="../scripts/cvViewer.js"></script>
   </body>
 </html>
-<noscript>
-  <style>
-    .fade-in {
-      opacity: 1; /* Fallback for JS-disabled users */
+
+<style>
+  /* Keep the browser's page margin boxes empty, even before JS loads. */
+  @page {
+    size: letter;
+    margin: 0;
+  }
+
+  #cv-paper {
+    --paper-margin: 0.4in;
+  }
+
+  @media print {
+    body {
+      min-height: 0;
+      background: none;
     }
 
-    div.swiper {
-      overflow: auto;
+    dialog, dialog::backdrop {
+      display: none;
     }
-  </style></noscript
->
+
+    /* With JS each page start gets its own inset. Otherwise let the browser
+       repeat the inset for every fragment as it flows onto new pages. */
+    body:not([data-viewer]) #cv-paper {
+      padding: var(--paper-margin);
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+
+    [data-viewer] #cv-paper {
+      padding: var(--paper-margin) var(--paper-margin) 0;
+    }
+  }
+
+  #reader-tools {
+    display: none;
+  }
+
+  @media screen {
+    body {
+      background: #ededed;
+    }
+
+    #reader-tools:not([hidden]) {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      grid-template-rows: minmax(60px, auto);
+      align-items: center;
+      padding-inline: var(--page-margin);
+      background: white;
+      border-bottom: 1px solid #ccc;
+    }
+
+    .zoom-controls, .scale, button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    button, .scale {
+      cursor: pointer;
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      border-radius: 0.5rem;
+    }
+
+    button:hover, .scale:hover {
+      background: #eee;
+    }
+
+    button:focus-visible, .scale:focus-within {
+      outline: 2px solid;
+      outline-offset: -2px;
+    }
+
+    button:disabled {
+      color: #aaa;
+      background: transparent;
+      cursor: default;
+    }
+
+    svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .scale {
+      position: relative;
+      gap: 0.375rem;
+      width: 5.25rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .scale svg, .chevron {
+      width: 0.9rem;
+    }
+
+    .scale select {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      opacity: 0;
+    }
+
+    #paper-size {
+      gap: 0.5rem;
+      padding-inline: 0.625rem;
+    }
+
+    #paper-size + button {
+      margin-left: 0.625rem;
+    }
+
+    dialog {
+      --row-inset: 0.75rem;
+      margin: auto;
+      width: min(29rem, 100% - 1.5rem);
+      max-height: calc(100dvh - 1.5rem);
+      border-radius: 1rem;
+      padding: 1rem;
+      background: white;
+      box-shadow: 0 0.5rem 2rem #0002;
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background: #0004;
+    }
+
+    .dialog-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-left: var(--row-inset);
+    }
+
+    .dialog-heading h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+    }
+
+    /* A single grid for labels, all paper sizes and the editable row. */
+    .paper-row {
+      --field-inset: 0.5rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) 3.75rem 1.25rem;
+      column-gap: 0.75rem;
+      align-items: center;
+      width: 100%;
+      padding-inline: var(--row-inset);
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .paper-row span:not(:first-child) {
+      padding-left: var(--field-inset);
+    }
+
+    .paper-columns {
+      padding-block: 0.75rem 0.5rem;
+      color: #606060;
+      font-size: 0.875rem;
+    }
+
+    .preset svg {
+      visibility: hidden;
+      width: 100%;
+    }
+
+    .preset[aria-pressed="true"] {
+      background: #f1f1f1;
+    }
+
+    .preset[aria-pressed="true"] svg {
+      visibility: visible;
+    }
+
+    form {
+      margin-top: 0.5rem;
+      padding-block: 1rem var(--row-inset);
+      border-top: 1px solid #ddd;
+    }
+
+    form select, form input {
+      appearance: none;
+      min-width: 0;
+      width: 100%;
+      height: 2.75rem;
+      padding-inline: var(--field-inset);
+      border: none;
+      border-radius: 0.375rem;
+      box-shadow: inset 0 0 0 1px #aaa;
+      color: inherit;
+      background: white;
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+      text-align: left;
+      text-align-last: left;
+    }
+
+    input::-webkit-inner-spin-button, input::-webkit-outer-spin-button {
+      appearance: none;
+      margin: 0;
+    }
+
+    .unit-field {
+      position: relative;
+    }
+
+    .unit-field svg {
+      position: absolute;
+      right: 0.25rem;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    form select {
+      cursor: pointer;
+    }
+
+    form button {
+      margin: 1rem var(--row-inset) 0;
+      width: calc(100% - 2 * var(--row-inset));
+      color: white;
+      background: black;
+    }
+
+    form button:hover {
+      background: #333;
+    }
+
+    form button:focus-visible {
+      outline-color: white;
+      outline-offset: -4px;
+    }
+
+    #fit-width {
+      margin-left: 0.5rem;
+    }
+
+    #print-resume-btn {
+      justify-self: end;
+      gap: 0.5rem;
+      border: 1px solid;
+      padding: 0 1rem;
+    }
+
+    #print-resume-btn:hover {
+      color: white;
+      background: black;
+    }
+
+    #cv-viewport {
+      padding: 1.5rem;
+      overflow: auto;
+      overscroll-behavior: contain;
+      overflow-anchor: none;
+    }
+
+    #cv-frame {
+      margin: auto;
+      width: fit-content;
+    }
+
+    #cv-paper {
+      box-sizing: border-box;
+      width: var(--sheet-width, 8.5in);
+      --sheet-height: 11in;
+      min-height: var(--sheet-height);
+      padding: var(--paper-margin);
+      background: white;
+    }
+
+    body[data-viewer] {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    [data-viewer] #cv-frame {
+      width: var(--scaled-width);
+      height: var(--scaled-height);
+      overflow: clip;
+    }
+
+    [data-viewer] #cv-paper {
+      position: relative;
+      height: var(--paper-height);
+      transform-origin: top left;
+      transform: scale(var(--zoom));
+      background: repeating-linear-gradient(
+        white 0 var(--sheet-height), transparent var(--sheet-height) calc(var(--sheet-height) + var(--gap))
+      );
+    }
+
+    @media (width < 43rem) {
+      #reader-tools:not([hidden]) {
+        grid-template-columns: 1fr auto;
+        padding-bottom: 0.375rem;
+      }
+
+      .zoom-controls {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        justify-content: space-between;
+        max-width: 23rem;
+        width: 100%;
+        justify-self: center;
+      }
+
+      #cv-viewport {
+        padding: 0.625rem;
+      }
+
+      #print-resume-btn {
+        padding: 0 0.625rem;
+      }
+
+      #fit-width, #paper-size + button {
+        margin: 0;
+      }
+
+      #paper-size {
+        padding: 0;
+        gap: 0.25rem;
+      }
+    }
+
+    @media (width < 30rem) {
+      dialog {
+        --row-inset: 0.5rem;
+        padding: 0.5rem;
+      }
+
+      .paper-row {
+        --field-inset: 0.25rem;
+        grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr)) 3.125rem 1rem;
+        column-gap: 0.375rem;
+      }
+
+      .unit-field svg {
+        right: 0.125rem;
+        width: 0.75rem;
+      }
+    }
+
+    @media (width < 23rem) {
+      .scale {
+        width: 4.25rem;
+      }
+
+      #paper-size svg:first-child {
+        display: none;
+      }
+    }
+  }
+</style>

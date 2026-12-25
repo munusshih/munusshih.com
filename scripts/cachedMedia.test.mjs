@@ -44,6 +44,6 @@ test('spreadsheet status text is not a media URL', async () => {
   const { parseMediaSpec } = await import('./cacheTeachingMedia.js');
   assert.equal(parseMediaSpec('Upcoming', {}), null);
   assert.equal(parseMediaSpec('N/A', {}), null);
-  assert.equal(parseMediaSpec('/assets/lab/howl.mp4', {}).mode, 'local');
+  assert.equal(parseMediaSpec('/assets/threads/smoke.mp4', {}).mode, 'local');
   assert.equal(parseMediaSpec('[video] https://example.com/demo', {}).mode, 'video');
 });

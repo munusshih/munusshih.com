@@ -1,397 +1,217 @@
-import p5 from "p5";
+// The original motion ran at 30 frames per second. Keep its pace in seconds
+// while drawing once per display refresh, including on high-refresh screens.
+const outerNodes = [
+  { id: "software", angle: (-5 * Math.PI) / 6, phase: 0.2 },
+  { id: "commons", angle: -Math.PI / 6, phase: 2.1 },
+  { id: "community", angle: Math.PI / 2, phase: 4.2 },
+];
 
-const sketches = new WeakMap();
+const bands = [
+  ["software", "commons", "p5.book, p5.export, p5.zine", 27],
+  ["commons", "community", "Co-Assembly, Source Code Print, Shared Publishing", 22.5],
+  ["community", "software", "Pratt, Workshops, Processing Community Day", 25.5],
+  ["munus", "software", "Develop, Research, Hack", -13.2],
+  ["munus", "commons", "Publish, Archive, Distribute", -11.7],
+  ["munus", "community", "Organize, Facilitate, Collaborate", -12.6],
+];
+
+// Rasterize each repeating line once. Constant letter spacing prevents the
+// scrolling text from jumping as the endpoints move towards the viewer.
+function makeStrip(text, outer, width) {
+  const strip = document.createElement("canvas");
+  const ink = strip.getContext("2d");
+  const phrase = text + "    ";
+  const font = `${width * (outer ? 0.05 : 0.0475)}px "Be Vietnam Pro", sans-serif`;
+  ink.font = font;
+  const period = ink.measureText(phrase).width;
+  const copies = Math.ceil(width / period) + 1;
+  strip.width = Math.ceil(period * copies * 2);
+  strip.height = Math.ceil(width * 0.18);
+  ink.scale(2, 2);
+  ink.font = font;
+  ink.textBaseline = "middle";
+  ink.fillStyle = outer ? "white" : "black";
+  for (let i = 0; i < copies; i++) {
+    ink.fillText(phrase, i * period, strip.height / 4);
+  }
+  return { strip, period };
+}
 
 function createTrinitySketch(container) {
-  const links = container.parentElement.querySelectorAll("[data-trinity-link]");
-  const destinations = new Map(
-    ["software", "commons", "community"].map((id, index) => [id, links[index]]),
-  );
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const sketch = (p) => {
-    const DIAGRAM_ASPECT = 0.96;
-    let resizeObserver = null;
-    let width = 0;
-    let height = 0;
-    let centerX = 0;
-    let centerY = 0;
-    let triangleRadius = 0;
-    let outerNodeRadius = 0;
-    let centerNodeRadius = 0;
-    let bandWidth = 0;
-    let nodeStrokeWidth = 0;
-    let focal = 0;
-    let nodeLabelSize = 0;
-    let edgeLabelSize = 0;
-    let outerDepth = 0;
-    let centerDepth = 0;
-    let nodeTextDepthShift = 0;
-    let munusDrift = 0;
-    let pointerX = 0;
-    let pointerY = 0;
+  const wrapper = container.parentElement;
+  const links = [...wrapper.querySelectorAll("[data-trinity-link]")];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  if (!ctx) return;
+  container.append(canvas);
 
-    const nodeLabels = {
-      software: "Code",
-      commons: "Commons",
-      community: "Community",
-      munus: "Munus",
+  let width, height, strips;
+  let seconds = 0;
+  let pointerX = 0, pointerY = 0;
+  let targetX = 0, targetY = 0;
+  let visible = false;
+  let animation;
+  let lastTime;
+
+  function positions() {
+    const rotation = 0.06 * Math.sin(seconds * 0.42) + pointerX * 0.14;
+    const orbitRadius = (0.33 / Math.cos(Math.PI / 6)) * (1 + 0.02 * Math.sin(seconds * 0.6));
+    let top = Infinity, bottom = -Infinity;
+    function project(x, y, depth, radius) {
+      const scale = 2 / (2 - depth);
+      const size = width * scale;
+      top = Math.min(top, (y - radius) * size);
+      bottom = Math.max(bottom, (y + radius) * size);
+      return { x: width / 2 + x * size, y: y * size, radius: radius * size };
+    }
+
+    const nodes = {
+      munus: project(
+        Math.sin(seconds * 0.72) * 0.0045 - pointerX * 0.01,
+        Math.cos(seconds * 0.66) * 0.0045 - pointerY * 0.012,
+        (Math.sin(seconds * 0.51 + 1.2) - pointerY * 0.35) * 0.022,
+        0.11625,
+      ),
     };
-
-    const edgeDefs = [
-      {
-        from: "software",
-        to: "commons",
-        text: "p5.book, p5.export, p5.zine",
-        speed: 0.9,
-      },
-      {
-        from: "commons",
-        to: "community",
-        text: "Co-Assembly, Source Code Print, Shared Publishing",
-        speed: 0.75,
-      },
-      {
-        from: "community",
-        to: "software",
-        text: "Pratt, Workshops, Processing Community Day",
-        speed: 0.85,
-      },
-      {
-        from: "munus",
-        to: "software",
-        text: "Develop, Research, Hack",
-        speed: 0.44,
-      },
-      {
-        from: "munus",
-        to: "commons",
-        text: "Publish, Archive, Distribute",
-        speed: 0.39,
-      },
-      {
-        from: "munus",
-        to: "community",
-        text: "Organize, Facilitate, Collaborate",
-        speed: 0.42,
-      },
-    ];
-
-    function recalc() {
-      const containerWidth = Math.max(
-        220,
-        Math.round(container.clientWidth || 360),
+    for (const { id, angle, phase } of outerNodes) {
+      const x = Math.cos(angle + rotation);
+      const y = Math.sin(angle + rotation);
+      nodes[id] = project(
+        x * orbitRadius,
+        y * orbitRadius + pointerY * 0.018,
+        Math.sin(seconds * 0.54 + phase) * 0.04 + (x * pointerX - y * pointerY) * 0.02,
+        0.125,
       );
-      width = containerWidth;
-      height = Math.round(width * DIAGRAM_ASPECT);
-      p.resizeCanvas(width, height);
+    }
+    // Center the visible edges of the moving circles, including their clickable labels.
+    const offsetY = (height - top - bottom) / 2;
+    for (const id in nodes) nodes[id].y += offsetY;
+    return nodes;
+  }
 
-      centerX = width / 2;
-      centerY = height * 0.45;
-
-      outerNodeRadius = width * 0.125;
-      centerNodeRadius = outerNodeRadius * 0.93;
-      bandWidth = width * 0.15;
-      nodeStrokeWidth = width * 0.0048;
-
-      const margin = width * 0.045;
-      const maxByTop = 2 * (centerY - outerNodeRadius - margin);
-      const maxByBottom = height - outerNodeRadius - margin - centerY;
-      const maxBySides = (centerX - outerNodeRadius - margin) / 0.866;
-      const availableRadius = Math.min(maxByTop, maxByBottom, maxBySides);
-      const targetRadius = width * 0.4;
-      triangleRadius = Math.min(targetRadius, availableRadius);
-
-      focal = width * 2;
-      nodeLabelSize = width * 0.04;
-      edgeLabelSize = width * 0.05;
-      outerDepth = width * 0.04;
-      centerDepth = width * 0.022;
-      nodeTextDepthShift = width * 0.0042;
-      munusDrift = width * 0.0045;
+  function drawBand(a, b, outer, speed, index) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length = Math.hypot(dx, dy);
+    const thickness = width * 0.15;
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    ctx.rotate(Math.atan2(dy, dx));
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, -thickness / 2, length, thickness);
+    if (outer) {
+      const inside = thickness - width * 0.0096;
+      ctx.fillStyle = "black";
+      ctx.fillRect(0, -inside / 2, length, inside);
     }
 
-    function projectPoint(x, y, z) {
-      const scale = focal / (focal - z);
-      return {
-        x: centerX + (x - centerX) * scale,
-        y: centerY + (y - centerY) * scale,
-        scale,
-        z,
-      };
+    const { strip, period } = strips[index];
+    const offset = ((seconds * speed) % period + period) % period;
+    const baseline = index * (outer ? 0.9 : 0.69);
+    ctx.beginPath();
+    ctx.rect(0, -thickness / 2, length, thickness);
+    ctx.clip();
+    ctx.drawImage(strip, -offset, baseline - strip.height / 4, strip.width / 2, strip.height / 2);
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.fillStyle = "black";
+    ctx.fillRect(0, 0, width, height);
+    const nodes = positions();
+    bands.forEach(([from, to, , speed], index) => {
+      drawBand(nodes[from], nodes[to], from !== "munus", speed, index);
+    });
+
+    ctx.fillStyle = "black";
+    ctx.strokeStyle = "white";
+    ctx.lineWidth = width * 0.0048;
+    for (const link of links) {
+      const id = link.dataset.trinityLink;
+      const { x, y, radius } = nodes[id];
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Keep the label and its native hit target together without relayout.
+      link.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
     }
+  }
 
-    function currentNodes() {
-      const t = p.frameCount;
-      const rotation = 0.06 * Math.sin(t * 0.014) + pointerX * 0.14;
-      const breath = 1 + 0.02 * Math.sin(t * 0.02);
-      const r = triangleRadius * breath;
-      const angles = {
-        software: (-5 * Math.PI) / 6 + rotation,
-        commons: -Math.PI / 6 + rotation,
-        community: Math.PI / 2 + rotation,
-      };
+  function frame(now) {
+    const dt = lastTime == null ? 0 : Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    seconds += dt;
+    const ease = 1 - Math.exp(-2.5 * dt);
+    pointerX += (targetX - pointerX) * ease;
+    pointerY += (targetY - pointerY) * ease;
+    draw();
+    animation = requestAnimationFrame(frame);
+  }
 
-      const software = projectPoint(
-        centerX + Math.cos(angles.software) * r,
-        centerY + Math.sin(angles.software) * r + pointerY * width * 0.018,
-        Math.sin(t * 0.018 + 0.2) * outerDepth +
-          (Math.cos(angles.software) * pointerX -
-            Math.sin(angles.software) * pointerY) *
-            outerDepth *
-            0.5,
-      );
-      const commons = projectPoint(
-        centerX + Math.cos(angles.commons) * r,
-        centerY + Math.sin(angles.commons) * r + pointerY * width * 0.018,
-        Math.sin(t * 0.018 + 2.1) * outerDepth +
-          (Math.cos(angles.commons) * pointerX -
-            Math.sin(angles.commons) * pointerY) *
-            outerDepth *
-            0.5,
-      );
-      const community = projectPoint(
-        centerX + Math.cos(angles.community) * r,
-        centerY + Math.sin(angles.community) * r + pointerY * width * 0.018,
-        Math.sin(t * 0.018 + 4.2) * outerDepth +
-          (Math.cos(angles.community) * pointerX -
-            Math.sin(angles.community) * pointerY) *
-            outerDepth *
-            0.5,
-      );
-      const munus = projectPoint(
-        centerX + Math.sin(t * 0.024) * munusDrift - pointerX * width * 0.01,
-        centerY + Math.cos(t * 0.022) * munusDrift - pointerY * width * 0.012,
-        Math.sin(t * 0.017 + 1.2) * centerDepth - pointerY * centerDepth * 0.35,
-      );
-
-      return { software, commons, community, munus };
+  function updatePlayback() {
+    cancelAnimationFrame(animation);
+    lastTime = undefined;
+    if (visible && width && !document.hidden && !reduced.matches) {
+      animation = requestAnimationFrame(frame);
     }
+  }
 
-    function drawMarqueeText(
-      length,
-      label,
-      speed,
-      rowOffset,
-      textColor = 255,
-      direction = 1,
-    ) {
-      const phrase = `${label}    `;
-      const phraseWidth = p.textWidth(phrase);
-      if (!Number.isFinite(phraseWidth) || phraseWidth <= 0) return;
+  function resize() {
+    width = container.clientWidth;
+    height = container.clientHeight;
+    if (!width || !height) return updatePlayback();
+    const density = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * density);
+    canvas.height = Math.round(height * density);
+    ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+    strips = bands.map(([from, , text]) => makeStrip(text, from !== "munus", width));
+    draw();
+    container.dataset.drawn = "";
+    updatePlayback();
+  }
 
-      const travel = p.frameCount * speed * direction + rowOffset * 2;
-      const offset = ((travel % phraseWidth) + phraseWidth) % phraseWidth;
-      p.textAlign(p.LEFT, p.CENTER);
-      p.noStroke();
-      p.fill(textColor);
+  function follow(event) {
+    if (reduced.matches || event.pointerType === "touch") return;
+    const bounds = container.getBoundingClientRect();
+    targetX = 2 * (event.clientX - bounds.left) / bounds.width - 1;
+    targetY = 2 * (event.clientY - bounds.top) / bounds.height - 1;
+  }
 
-      for (
-        let x = -offset - phraseWidth;
-        x < length + phraseWidth;
-        x += phraseWidth
-      ) {
-        p.text(phrase, x, rowOffset);
-      }
-    }
+  function reset() {
+    targetX = targetY = 0;
+  }
 
-    function drawEdgeBand(a, b, text, speed, phase = 0, isOuterEdge = true) {
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const len = Math.hypot(dx, dy);
-      if (len < 1) return;
+  const size = new ResizeObserver(resize);
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    updatePlayback();
+  });
+  size.observe(container);
+  visibility.observe(container);
+  wrapper.addEventListener("pointermove", follow);
+  wrapper.addEventListener("pointerleave", reset);
+  reduced.addEventListener("change", updatePlayback);
+  document.addEventListener("visibilitychange", updatePlayback);
+  document.fonts.ready.then(() => {
+    if (container.isConnected) resize();
+  });
 
-      const angle = Math.atan2(dy, dx);
-      const avgScale = (a.scale + b.scale) / 2;
-      const w = bandWidth;
-
-      p.push();
-      p.translate(a.x, a.y);
-      p.rotate(angle);
-
-      if (isOuterEdge) {
-        const border = nodeStrokeWidth;
-        const innerW = Math.max(0.5, w - border * 2);
-
-        // White stroke edge, black center strip, white text.
-        p.stroke(255);
-        p.strokeWeight(w);
-        p.line(0, 0, len, 0);
-        p.stroke(0);
-        p.strokeWeight(innerW);
-        p.line(0, 0, len, 0);
-
-        if (text) {
-          p.textSize(edgeLabelSize * avgScale);
-          const ctx = p.drawingContext;
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(0, -innerW * 0.49, len, innerW * 0.98);
-          ctx.clip();
-          drawMarqueeText(len, text, speed, phase * 0.3, 255, 1);
-          ctx.restore();
-        }
-      } else {
-        const innerBandW = w;
-        p.stroke(255);
-        p.strokeWeight(innerBandW);
-        p.line(0, 0, len, 0);
-
-        if (text) {
-          p.textSize(edgeLabelSize * 0.95 * avgScale);
-          const padX = innerBandW * 0.6;
-          const padY = innerBandW * 0.18;
-          const clipW = Math.max(0, len - padX * 2);
-          const clipH = Math.max(0, innerBandW - padY * 2);
-          const ctx = p.drawingContext;
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(padX, -clipH / 2, clipW, clipH);
-          ctx.clip();
-          drawMarqueeText(len, text, speed, phase * 0.23, 0, -1);
-          ctx.restore();
-        }
-      }
-
-      p.pop();
-    }
-
-    function drawNode(node, id) {
-      const baseSize = id === "munus" ? nodeLabelSize + 1 : nodeLabelSize;
-      const textSize = baseSize * (0.92 + (node.scale - 1) * 0.35);
-      const depthShift = p.map(
-        node.z,
-        -outerDepth,
-        outerDepth,
-        nodeTextDepthShift,
-        -nodeTextDepthShift,
-      );
-      const radius =
-        (id === "munus" ? centerNodeRadius : outerNodeRadius) * node.scale;
-      const link = destinations.get(id);
-      if (link) {
-        link.style.left = `${(node.x / width) * 100}%`;
-        link.style.top = `${(node.y / height) * 100}%`;
-        link.style.width = `${(radius * 200) / width}%`;
-        link.style.height = `${(radius * 200) / height}%`;
-        link.style.fontSize = `${Math.max(12, textSize)}px`;
-      }
-
-      p.push();
-      p.translate(node.x, node.y);
-
-      p.fill(0);
-      p.stroke(255);
-      p.strokeWeight(nodeStrokeWidth);
-      p.circle(0, 0, radius * 2);
-
-      p.noStroke();
-      p.fill(255);
-      p.textAlign(p.CENTER, p.CENTER);
-      p.textSize(textSize);
-      if (!link) p.text(nodeLabels[id], 0, depthShift);
-
-      p.pop();
-    }
-
-    p.setup = () => {
-      const initialWidth = Math.max(
-        220,
-        Math.round(container.clientWidth || 360),
-      );
-      const initialHeight = Math.round(initialWidth * DIAGRAM_ASPECT);
-      const canvas = p.createCanvas(initialWidth, initialHeight);
-      canvas.parent(container);
-      p.pixelDensity(Math.min(window.devicePixelRatio || 1, 2));
-      p.frameRate(30);
-      p.textFont("Be Vietnam Pro");
-      p.textStyle(p.NORMAL);
-      p.strokeCap(p.ROUND);
-      recalc();
-      if (reducedMotion.matches) p.noLoop();
-
-      if (typeof ResizeObserver !== "undefined") {
-        resizeObserver = new ResizeObserver(() => {
-          recalc();
-          if (reducedMotion.matches) p.redraw();
-        });
-        resizeObserver.observe(container);
-      }
-    };
-
-    p.windowResized = recalc;
-
-    p.draw = () => {
-      p.clear();
-      p.background(0);
-      const insideCanvas =
-        p.mouseX >= 0 &&
-        p.mouseX <= width &&
-        p.mouseY >= 0 &&
-        p.mouseY <= height;
-      const targetX = insideCanvas
-        ? p.constrain((p.mouseX / width - 0.5) * 2, -1, 1)
-        : 0;
-      const targetY = insideCanvas
-        ? p.constrain((p.mouseY / height - 0.5) * 2, -1, 1)
-        : 0;
-      pointerX = p.lerp(pointerX, targetX, 0.08);
-      pointerY = p.lerp(pointerY, targetY, 0.08);
-
-      const nodes = currentNodes();
-
-      for (let i = 0; i < edgeDefs.length; i += 1) {
-        const edge = edgeDefs[i];
-        const isOuterEdge = edge.from !== "munus" && edge.to !== "munus";
-        drawEdgeBand(
-          nodes[edge.from],
-          nodes[edge.to],
-          edge.text,
-          edge.speed,
-          i * 3,
-          isOuterEdge,
-        );
-      }
-
-      const nodeOrder = [
-        { id: "software", ...nodes.software },
-        { id: "commons", ...nodes.commons },
-        { id: "community", ...nodes.community },
-        { id: "munus", ...nodes.munus },
-      ].sort((a, b) => a.z - b.z);
-
-      for (const node of nodeOrder) {
-        drawNode(node, node.id);
-      }
-      if (!container.hasAttribute("data-drawn")) container.setAttribute("data-drawn", "");
-    };
-
-    p.remove = ((originalRemove) => () => {
-      if (resizeObserver) {
-        resizeObserver.disconnect();
-        resizeObserver = null;
-      }
-      originalRemove();
-    })(p.remove.bind(p));
-  };
-
-  return new p5(sketch);
+  document.addEventListener("astro:before-swap", () => {
+    cancelAnimationFrame(animation);
+    size.disconnect();
+    visibility.disconnect();
+    reduced.removeEventListener("change", updatePlayback);
+    document.removeEventListener("visibilitychange", updatePlayback);
+  }, { once: true });
 }
 
 function initTrinityDiagrams() {
-  const containers = document.querySelectorAll("[data-trinity-sketch]");
-  containers.forEach((container) => {
-    if (sketches.has(container)) return;
-    const instance = createTrinitySketch(container);
-    sketches.set(container, instance);
+  document.querySelectorAll("[data-trinity-sketch]").forEach((container) => {
+    if (!container.querySelector("canvas")) createTrinitySketch(container);
   });
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initTrinityDiagrams, {
-    once: true,
-  });
-} else {
-  initTrinityDiagrams();
-}
-
+initTrinityDiagrams();
 document.addEventListener("astro:page-load", initTrinityDiagrams);

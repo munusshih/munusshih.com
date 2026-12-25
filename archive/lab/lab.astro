@@ -1,11 +1,8 @@
 ---
 import BasicLayout from "@/layouts/Basic.astro";
-import LabCard from "@/components/LabCard.astro";
+import LabCard from "./LabCard.astro";
 import { SITE_TITLE, SITE_DESCRIPTION } from "@/consts";
-import { getLabEntries } from "@/data/contentSources.js";
-
-const labCards = await getLabEntries();
-const allTags = [...new Set(labCards.flatMap((card) => card.tags || []))];
+import labCards from "./lab.yml";
 ---
 
 <BasicLayout

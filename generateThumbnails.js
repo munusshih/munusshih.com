@@ -16,7 +16,6 @@ async function generateThumbnails() {
   const pages = [
     { url: "http://localhost:4321/", name: "index" },
     { url: "http://localhost:4321/about", name: "about" },
-    { url: "http://localhost:4321/lab", name: "lab" },
     { url: "http://localhost:4321/work", name: "work" },
     { url: "http://localhost:4321/404", name: "404" },
   ];

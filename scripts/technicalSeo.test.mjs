@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { canonicalUrl, isIndexablePath, isPreviewDeployment } from '../src/utils/seo.js';
+import { eventStatus, homepageEventStatus } from '../src/data/eventStatus.js';
+import { canonicalUrl, isErrorPath, isIndexablePath, isPreviewDeployment } from '../src/utils/seo.js';
 
 test('canonical URLs ignore build host and normalize trailing slashes', () => {
   assert.equal(canonicalUrl('/'), 'https://munusshih.com/');
@@ -10,6 +11,8 @@ test('canonical URLs ignore build host and normalize trailing slashes', () => {
   assert.equal(canonicalUrl('/sketches/pattern/'), 'https://munusshih.com/sketches/pattern/');
   assert.equal(isPreviewDeployment({VERCEL_ENV: 'production'}), false);
   assert.equal(isPreviewDeployment({VERCEL_ENV: 'preview'}), true);
+  for (const path of ['/404/', '/404.html', '/500']) assert.equal(isErrorPath(path), true);
+  assert.equal(isErrorPath('/calendar/'), false);
   for (const route of ['/404.html', '/calendar/', '/sketches/pattern', '/api/resume.pdf']) assert.equal(isIndexablePath(route), false);
   for (const route of ['/', '/about', '/work', '/p5-zine']) assert.equal(isIndexablePath(route), true);
 });
@@ -62,4 +65,29 @@ test('Vercel output applies SEO rules before filesystem/slash routes without rep
   assert.match('preview-project.vercel.app',new RegExp(header.has[0].value));
   assert.doesNotMatch('munusshih.com',new RegExp(header.has[0].value));
   assert.equal(header.headers['X-Robots-Tag'],'noindex, follow');
+});
+
+test('expired event labels respect the last day, including ranges and imprecise dates', () => {
+  const event = { title: 'Solidarity AI (Upcoming)', tag: 'Upcoming', date: 'November 12–15, 2026' };
+  assert.equal(eventStatus(event, new Date(2026, 10, 15, 23)), event);
+  assert.deepEqual(eventStatus(event, new Date(2026, 10, 16)), {
+    title: 'Solidarity AI', date: event.date,
+  });
+  const now = new Date(2026, 9, 3, 12);
+  for (const date of ['Oct 3, 2026', '2026-10-03', 'October 2026', '2026', 'TBA', 'Oct 2', undefined]) {
+    assert.equal(eventStatus({ ...event, date }, now).tag, 'Upcoming', date);
+  }
+  const workshop = { title: 'p5.book', date: 'Oct 3, 2026', tag: 'Upcoming' };
+  assert.deepEqual(eventStatus(workshop, new Date(2026, 9, 4)), { title: 'p5.book', date: workshop.date });
+  assert.equal(eventStatus({ ...workshop, tag: 'Longlist' }, new Date(2027, 0)).tag, 'Longlist');
+});
+
+test('only the outdated homepage announcement is replaced, preserving its link', () => {
+  const entry = { title: 'In Motion', body: "1. Other news\n2. I'm preparing to participate in [Solidarity AI](https://platform.coop/events/solidarity-ai/) at Chulalongkorn University in Bangkok, a conference focused on cooperative and community-governed AI." };
+  const updated = homepageEventStatus(entry);
+  assert.match(updated.body, /^1\. Other news\n2\. The \[Solidarity AI\]\(https:\/\/platform\.coop\/events\/solidarity-ai\/\)/);
+  assert.doesNotMatch(updated.body, /preparing to participate/);
+  assert.deepEqual(homepageEventStatus(updated), updated);
+  const revision = { ...entry, body: 'I am preparing for another event.' };
+  assert.deepEqual(homepageEventStatus(revision), revision);
 });

@@ -1,11 +1,11 @@
 ---
 import BasicLayout from "@/layouts/Basic.astro";
-import { SITE_TITLE, SITE_DESCRIPTION } from "@/consts";
-import aboutContentMarkdown from "@/docs/about/about-munus.md?raw";
+import { SITE_TITLE } from "@/consts";
+import { englishBio, chineseBio } from "@/data/about.js";
+import { profilePage } from "@/data/structuredData.js";
 import cloutMarkdown from "@/docs/about/clout.md?raw";
 import Media from "@/components/utils/Media.astro";
 import FullListCard from "@/components/cards/FullListCard.astro";
-import PDFResumeText from "@/components/PDFResumeText.astro";
 import { parseMarkdown } from "@/utils/markdown.js";
 
 const bioFaviconOverrides = {
@@ -47,78 +47,95 @@ function getBioFaviconSrc(href) {
 }
 
 function addFaviconsToLinks(html) {
-  return html.replace(/<a\b([^>]*)>/g, (anchor, attributes) => {
+  // Keep each icon with the start of its label, even when the full link wraps.
+  const start = /<a\b([^>]*)>([《〈「]?\p{Script=Han}{1,3}|[^\s<]*)/gu;
+  return html.replace(start, (anchor, attributes, firstWord) => {
     const href = attributes.match(/\bhref="([^"]+)"/)?.[1];
     if (!href) return anchor;
 
     const faviconSrc = getBioFaviconSrc(href);
 
-    return `${anchor}<img class="bio-link-favicon" src="${faviconSrc}" alt="" aria-hidden="true" loading="lazy" decoding="async" />&#8288;`;
+    return `<a${attributes}><span class="link-start"><img class="bio-link-favicon" src="${faviconSrc}" alt="" aria-hidden="true" loading="lazy" decoding="async" />${firstWord}</span>`;
   });
 }
 
-const aboutContentHtml = addFaviconsToLinks(
-  parseMarkdown(aboutContentMarkdown),
-);
+const bios = [
+  { lang: "en", markdown: englishBio },
+  { lang: "zh-Hant", markdown: chineseBio },
+];
 const cloutHtml = parseMarkdown(cloutMarkdown);
+const sections = [
+  "Recent Events", "Talk", "Teaching", "Workshop",
+  "Exhibition", "Featured", "Organizing", "Press",
+];
 ---
 
 <BasicLayout
   title={`About — ${SITE_TITLE}`}
-  description={SITE_DESCRIPTION}
-  image={`/assets/og/pages/about.jpg`}
+  description="Munus Shih is a Taiwanese designer, educator, and creative technologist based in New York, an assistant professor at Pratt Institute, and a co-founder of CoAssembly."
+  structuredData={profilePage}
+  image="/assets/og/pages/about.jpg"
 >
   <main id="main-content" tabindex="-1" class="p-[var(--page-margin)]">
     <h1 class="sr-only">About Munus Shih</h1>
     <Media
-      src={"/assets/about/m-station.webp"}
+      src="/assets/about/m-station.webp"
+      priority
       alt="Munus Shih wearing glasses and a tan cap in a sunlit transit station"
       isVideo={false}
     />
     <section
       class="mt-10 grid auto-cols-min auto-rows-min grid-cols-1 gap-0 pb-20 lg:grid-cols-2"
     >
-      <article
-        class="heading2 fade-in flex flex-col gap-4 prose-p:indent-[2em] prose-p:text-pretty prose-p:first-of-type:indent-[6em]"
-        set:html={aboutContentHtml}
-      />
-      <div
-        class="clout heading2 fade-in mt-20 lg:mt-0 lg:text-right prose-li:font-bold"
-        set:html={cloutHtml}
-      />
+      <div id="person" class="heading2 fade-in min-w-0">
+        <fieldset class="bio-switch">
+          <legend class="sr-only">Biography language</legend>
+          <label>
+            <input type="radio" name="bio-language" value="en" aria-controls="bio-en" checked />
+            English
+          </label>
+          <label lang="zh-Hant">
+            <input type="radio" name="bio-language" value="zh-Hant" aria-controls="bio-zh-hant" />
+            繁體中文
+          </label>
+        </fieldset>
+        {bios.map(({ lang, markdown }) => (
+          <article
+            id={`bio-${lang.toLowerCase()}`}
+            lang={lang}
+            class="flex flex-col gap-4 prose-p:indent-[2em] prose-p:text-pretty prose-p:first-of-type:indent-[6em]"
+            set:html={addFaviconsToLinks(parseMarkdown(markdown))}
+          />
+        ))}
+      </div>
+      <aside class="clout heading2 fade-in mt-20 lg:mt-0 lg:text-right prose-li:font-bold">
+        <div set:html={cloutHtml} />
+      </aside>
     </section>
 
-    <section class="fade-in">
-      <PDFResumeText />
-    </section>
+    <div class="fade-in my-8">
+      <a
+        href="/resume/"
+        aria-label="View CV (opens in a new tab)"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="heading2 inline-flex items-center gap-2 rounded-lg border border-black px-4 py-2 font-medium text-black transition-colors hover:bg-black hover:text-white hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4"
+      >
+        View CV
+        <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 19 19 5M5 5h14v14" />
+        </svg>
+      </a>
+    </div>
 
     <section class="fade-in">
       <div class="swiper">
         <div class="swiper-wrapper">
-          <div class="swiper-slide">
-            <FullListCard title="Recent Events" />
-          </div>
-          <div class="swiper-slide">
-            <FullListCard title="Talk" />
-          </div>
-          <div class="swiper-slide">
-            <FullListCard title="Teaching" />
-          </div>
-          <div class="swiper-slide">
-            <FullListCard title="Workshop" />
-          </div>
-          <div class="swiper-slide">
-            <FullListCard title="Exhibition" />
-          </div>
-          <div class="swiper-slide">
-            <FullListCard title="Featured" />
-          </div>
-          <div class="swiper-slide">
-            <FullListCard title="Organizing" />
-          </div>
-          <div class="swiper-slide">
-            <FullListCard title="Press" />
-          </div>
+          {sections.map((title) => (
+            <div class="swiper-slide">
+              <FullListCard title={title} />
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -157,8 +174,82 @@ const cloutHtml = parseMarkdown(cloutMarkdown);
 </script>
 
 <style>
+  /* Match the visual height of Han glyphs to Be Vietnam Pro in mixed text. */
+  @font-face {
+    font-family: "Bio TC";
+    src: local("PingFang TC"), local("PingFangTC-Regular"), local("Noto Sans TC"),
+      local("Noto Sans CJK TC"), local("Microsoft JhengHei");
+    size-adjust: 90%;
+  }
+
+  #person {
+    scroll-margin-top: 5rem;
+    font-family: "Be Vietnam Pro", "Bio TC", sans-serif;
+  }
+
+  /* Older browsers without :has() can read both bios in sequence. */
+  .bio-switch {
+    display: none;
+  }
+
+  @supports selector(:has(:checked)) {
+    .bio-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 1em;
+      margin-bottom: 1rem;
+    }
+
+    .bio-switch:has([value="en"]:checked) ~ #bio-zh-hant,
+    .bio-switch:has([value="zh-Hant"]:checked) ~ #bio-en {
+      display: none;
+    }
+  }
+
+  .bio-switch label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: #666;
+    text-underline-offset: 0.3em;
+  }
+
+  .bio-switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .bio-switch label:hover {
+    color: inherit;
+  }
+
+  .bio-switch label:has(:checked) {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .bio-switch label:has(:focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+  }
+
   .swiper:not(.swiper-initialized) {
     overflow-x: auto;
+  }
+
+  article {
+    line-break: strict;
+    overflow-wrap: anywhere;
+  }
+
+  article :global(.link-start),
+  article :global(p > span) {
+    white-space: nowrap;
   }
 
   article :global(a) {

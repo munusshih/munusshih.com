@@ -1,8 +1,7 @@
 ---
 import Resume from "@/layouts/Resume.astro";
-import { SITE_TITLE, SITE_DESCRIPTION } from "@/consts";
-import HeroSketch from "@/components/global/HeroSketch.astro";
-import { prepareAndSortContent } from "@/scripts/cleanDate.js";
+import { SITE_TITLE } from "@/consts";
+import { prepareCvEntries } from "@/utils/cvDates.js";
 import {
   getEventEntries,
   getPressEntries,
@@ -14,9 +13,6 @@ import {
 import { markdownToHtml } from "@/utils/markdown.js";
 import { externalLinkAttrs } from "@/utils/externalLinks.js";
 
-// add more exhibitions
-// add teaching and professional experience
-
 const Events = await getEventEntries();
 const Press = await getPressEntries();
 const Experiences = await getExperienceEntries();
@@ -27,33 +23,6 @@ const Commons = await getCommonsEntries();
 // Function to remove spaces before commas
 function removeSpaceBeforeComma(text) {
   return text ? text.replace(/\s+,/g, ",") : text;
-}
-
-// Build a location string for exhibitions: place/note plus excerpt appended with a period separator
-function buildExhibitionLocation(item) {
-  if (!item) return "";
-  const place = item.place ? String(item.place).trim() : "";
-  const note = item.note ? String(item.note).trim() : "";
-  const excerpt = item.excerpt ? String(item.excerpt).trim() : "";
-
-  // Join place and note with comma if both exist
-  let location = "";
-  if (place && note) location = `${place}, ${note}`;
-  else if (place) location = place;
-  else if (note) location = note;
-
-  // Clean trailing punctuation from location
-  location = location.replace(/[\s\.,;:]+$/g, "");
-
-  // Clean leading punctuation from excerpt
-  const cleanExcerpt = excerpt.replace(/^[\s\.,;:]+/g, "");
-
-  if (cleanExcerpt) {
-    if (location) return `${location}. ${cleanExcerpt}`;
-    return cleanExcerpt;
-  }
-
-  return location;
 }
 
 // Return exhibition parts separately so we can render the excerpt in italics
@@ -76,11 +45,6 @@ function getExhibitionParts(item) {
 
   return { location, excerpt: cleanExcerpt };
 }
-
-// Filter and organize data for resume
-const teachingEvents = Events.filter(({ type }) =>
-  type.toLowerCase().includes("class")
-);
 
 // Experiences file split into Professional / Teaching
 const professionalEvents = Experiences.filter(
@@ -194,17 +158,6 @@ const workshopEvents = [
   ),
 ];
 
-const featuredEvents = Events.filter(({ type }) =>
-  [
-    "exhibition",
-    "award",
-    "fellowship",
-    "residency",
-    "conference",
-    "panel",
-  ].includes(type.toLowerCase())
-);
-
 const exhibitionEvents = Events.filter(({ type }) =>
   ["exhibition"].includes(type.toLowerCase())
 );
@@ -213,7 +166,6 @@ const awardEvents = Events.filter(({ type }) =>
   ["award", "fellowship", "residency"].includes(type.toLowerCase())
 );
 
-// Sort all sections by date
 // Special-case relocation: ensure "Major Studio 2" is nested under Parsons TA
 {
   const ms2Title = "major studio 2";
@@ -242,535 +194,221 @@ const awardEvents = Events.filter(({ type }) =>
 
 // Merge teaching entries: teaching jobs (with nested classes) plus any remaining class events
 const combinedTeaching = [...teachingJobsWithClasses, ...remainingClasses];
-const sortedTeaching = prepareAndSortContent(combinedTeaching);
 
-// Professional experience
-const sortedProfessional = prepareAndSortContent(professionalEvents);
-const sortedTalks = prepareAndSortContent(talkEvents);
-const sortedWorkshops = prepareAndSortContent(workshopEvents);
-const sortedFeatured = prepareAndSortContent(featuredEvents);
-const sortedExhibitions = prepareAndSortContent(exhibitionEvents);
-const sortedAwards = prepareAndSortContent(awardEvents);
-const sortedPress = prepareAndSortContent(Press);
-
-// Filter commons entries for organizing type
 const commonsOrganizing = Commons.filter(({ type = "" }) =>
   String(type).toLowerCase().includes("organizing")
 );
-const sortedCombinedOrganizing = prepareAndSortContent(commonsOrganizing);
 
-// Combine talks and workshops for presentations section
-const combinedPresentations = [...talkEvents, ...workshopEvents];
-const sortedPresentations = prepareAndSortContent(combinedPresentations);
-
-// Define sections in order according to academic CV format
+// Apply the same date precision, ordering and layout in every section.
 const sections = [
-  {
-    title: "Education",
-    data: Education,
-    showDate: true,
-  },
-  {
-    title: "Teaching Experience",
-    data: sortedTeaching,
-    showDate: true,
-  },
-  {
-    title: "Professional Experience",
-    data: sortedProfessional,
-    showDate: true,
-  },
-  {
-    title: "Publications for Creative Practice",
-    data: sortedPress,
-    showDate: true,
-    showType: true,
-  },
-  {
-    title: "Exhibitions",
-    data: sortedExhibitions,
-    showDate: true,
-    showType: false,
-  },
+  { title: "Education", data: Education },
+  { title: "Teaching Experience", data: combinedTeaching },
+  { title: "Professional Experience", data: professionalEvents },
+  { title: "Publications for Creative Practice", data: Press },
+  { title: "Exhibitions", data: exhibitionEvents },
   {
     title: "Lectures, Presentations, Symposia, Workshops",
-    data: sortedPresentations,
-    showDate: true,
-    showType: true,
+    data: [...talkEvents, ...workshopEvents],
   },
   {
     title: "Awards, Honors, Fellowships, Scholarships and Grants",
-    data: sortedAwards,
-    showDate: true,
-    showType: true,
+    data: awardEvents,
   },
-  {
-    title: "Community Engagement",
-    data: sortedCombinedOrganizing,
-    showDate: true,
-    showType: false,
-  },
+  { title: "Community Engagement", data: commonsOrganizing },
 ];
-
-// Date the CV was last updated (build time)
-const updatedAt = new Date().toLocaleDateString("en-US", {
-  month: "long",
-  day: "numeric",
-  year: "numeric",
-});
 ---
 
 <Resume
-  title={`Resume — ${SITE_TITLE}`}
-  description={`${SITE_DESCRIPTION} - Resume`}
+  title={`CV — ${SITE_TITLE}`}
+  description="Munus Shih’s CV, including academic appointments, design experience, education, exhibitions, talks, workshops, and fellowships."
   image={`/assets/og/pages/resume.jpg`}
 >
-  <main class="p-[var(--page-margin)]">
-    <!-- Header -->
+  <main>
     <header class="mb-6">
       <h1 class="body1 mb-2 font-bold text-black">Munus Shih</h1>
       <div class="flex flex-col gap-0">
         <p>b. Hsinchu, Taiwan. Lives and works in New York.</p>
         <p>munusshih.com | munusshih@gmail.com</p>
       </div>
-      <!-- add star svg here -->
-      <svg
-        width="80"
-        height="80"
-        viewBox="0 0 80 80"
-        xmlns="http://www.w3.org/2000/svg"
-        class="my-4"
-      >
-        <g transform="translate(30, 40)">
-          <!-- 8 lines radiating from center -->
-          <line x1="0" y1="0" x2="30" y2="0" stroke="black" stroke-width="2">
-            <animateTransform
-              attributeName="transform"
-              type="rotate"
-              from="0 0 0"
-              to="360 0 0"
-              dur="2s"
-              repeatCount="indefinite"></animateTransform>
-          </line>
-          <line
-            x1="0"
-            y1="0"
-            x2="30"
-            y2="0"
-            stroke="black"
-            stroke-width="2"
-            transform="rotate(45)"
-          >
-            <animateTransform
-              attributeName="transform"
-              type="rotate"
-              from="45 0 0"
-              to="405 0 0"
-              dur="2s"
-              repeatCount="indefinite"></animateTransform>
-          </line>
-          <line
-            x1="0"
-            y1="0"
-            x2="30"
-            y2="0"
-            stroke="black"
-            stroke-width="2"
-            transform="rotate(90)"
-          >
-            <animateTransform
-              attributeName="transform"
-              type="rotate"
-              from="90 0 0"
-              to="450 0 0"
-              dur="2s"
-              repeatCount="indefinite"></animateTransform>
-          </line>
-          <line
-            x1="0"
-            y1="0"
-            x2="30"
-            y2="0"
-            stroke="black"
-            stroke-width="2"
-            transform="rotate(135)"
-          >
-            <animateTransform
-              attributeName="transform"
-              type="rotate"
-              from="135 0 0"
-              to="495 0 0"
-              dur="2s"
-              repeatCount="indefinite"></animateTransform>
-          </line>
-          <line
-            x1="0"
-            y1="0"
-            x2="30"
-            y2="0"
-            stroke="black"
-            stroke-width="2"
-            transform="rotate(180)"
-          >
-            <animateTransform
-              attributeName="transform"
-              type="rotate"
-              from="180 0 0"
-              to="540 0 0"
-              dur="2s"
-              repeatCount="indefinite"></animateTransform>
-          </line>
-          <line
-            x1="0"
-            y1="0"
-            x2="30"
-            y2="0"
-            stroke="black"
-            stroke-width="2"
-            transform="rotate(225)"
-          >
-            <animateTransform
-              attributeName="transform"
-              type="rotate"
-              from="225 0 0"
-              to="585 0 0"
-              dur="2s"
-              repeatCount="indefinite"></animateTransform>
-          </line>
-          <line
-            x1="0"
-            y1="0"
-            x2="30"
-            y2="0"
-            stroke="black"
-            stroke-width="2"
-            transform="rotate(270)"
-          >
-            <animateTransform
-              attributeName="transform"
-              type="rotate"
-              from="270 0 0"
-              to="630 0 0"
-              dur="2s"
-              repeatCount="indefinite"></animateTransform>
-          </line>
-          <line
-            x1="0"
-            y1="0"
-            x2="30"
-            y2="0"
-            stroke="black"
-            stroke-width="2"
-            transform="rotate(315)"
-          >
-            <animateTransform
-              attributeName="transform"
-              type="rotate"
-              from="315 0 0"
-              to="675 0 0"
-              dur="2s"
-              repeatCount="indefinite"></animateTransform>
-          </line>
-        </g>
+      <svg class="cv-star my-4" width="80" height="80" viewBox="0 0 80 80" aria-hidden="true">
+        <path
+          d="M0 40h60 M30 10v60 M8.79 18.79l42.42 42.42 M8.79 61.21l42.42-42.42"
+          stroke="currentColor"
+          stroke-width="2"
+        />
       </svg>
     </header>
 
-    <div class="grid max-w-7xl grid-cols-1 gap-6 lg:grid-cols-2">
-      <!-- Left Column -->
-      <div class="space-y-4">
-        {
-          sections.slice(0, Math.ceil(sections.length / 2)).map((section) => (
-            <section>
-              <h2 class="body1 font-bold text-black">{section.title}</h2>
-              <div class="space-y-1">
-                {section.data.map((item) => (
-                  <div class="flex gap-4">
-                    {section.showDate && item.date ? (
-                      <div class="w-48 flex-shrink-0 md:w-56">
-                        <span class="body1 leading-relaxed whitespace-nowrap text-black">
-                          {item.date}
-                        </span>
-                      </div>
-                    ) : (
-                      <div class="w-48 flex-shrink-0 md:w-56" />
-                    )}
-                    <div class="min-w-0 flex-1">
-                      <h3 class="body1 leading-relaxed text-pretty break-words whitespace-normal text-black">
-                        {(() => {
-                          // If this is an exhibition, append excerpt after location with proper punctuation
-                          if (
-                            item.type &&
-                            String(item.type)
-                              .toLowerCase()
-                              .includes("exhibition")
-                          ) {
-                            const { location, excerpt } =
-                              getExhibitionParts(item);
-                            return (
-                              <>
-                                {removeSpaceBeforeComma(
-                                  `${item.title}${location ? `, ${location}` : ""}`
-                                )}
-                                {excerpt ? <em>{`. ${excerpt}`}</em> : null}
-                              </>
-                            );
-                          }
-                          return removeSpaceBeforeComma(
-                            `${item.title}${item.place || item.note ? `, ${item.place || item.note}` : ""}${item.note && item.place ? `, ${item.note}` : ""}`
-                          );
-                        })()}
-                      </h3>
-                      {item.collaboration && (
-                        <div
-                          class="mt-1 text-sm text-gray-600 italic"
-                          set:html={markdownToHtml(item.collaboration)}
-                        />
-                      )}
-                      {item.classes && item.classes.length ? (
-                        <ul class="mt-1 ml-0 list-inside list-disc text-sm text-gray-700">
-                          {item.classes.map((c) => (
-                            <li>
-                              {c.link ? (
-                                <a
-                                  class="text-pretty underline"
-                                  href={c.link.href}
-                                  {...externalLinkAttrs(c.link.href)}
-                                >
-                                  {c.title}
-                                </a>
-                              ) : (
-                                <span class="text-pretty">{c.title}</span>
+    <div class="space-y-4">
+      {
+        sections.map((section) => (
+          <section>
+            <h2 class="body1 font-bold text-black">{section.title}</h2>
+            <div class="space-y-1">
+              {prepareCvEntries(section.data).map((item) => (
+                <div class="cv-entry">
+                  <span class="cv-date body1 text-black">{item.cvDate.label}</span>
+                  <div class="min-w-0 flex-1">
+                    <h3 class="body1 leading-relaxed text-pretty break-words whitespace-normal text-black">
+                      {(() => {
+                        // If this is an exhibition, append excerpt after location with proper punctuation
+                        if (
+                          item.type &&
+                          String(item.type)
+                            .toLowerCase()
+                            .includes("exhibition")
+                        ) {
+                          const { location, excerpt } =
+                            getExhibitionParts(item);
+                          return (
+                            <>
+                              {removeSpaceBeforeComma(
+                                `${item.title}${location ? `, ${location}` : ""}`
                               )}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))
-        }
-      </div>
-
-      <!-- Right Column -->
-      <div class="space-y-4">
-        {
-          sections.slice(Math.ceil(sections.length / 2)).map((section) => (
-            <section>
-              <h2 class="body1 font-bold text-black">{section.title}</h2>
-              <div class="space-y-1">
-                {section.data.map((item) => (
-                  <div class="flex gap-4">
-                    {section.showDate && item.date ? (
-                      <div class="w-48 flex-shrink-0 md:w-56">
-                        <span class="body1 leading-relaxed whitespace-nowrap text-black">
-                          {item.date}
-                        </span>
-                      </div>
-                    ) : (
-                      <div class="w-48 flex-shrink-0 md:w-56" />
-                    )}
-                    <div class="min-w-0 flex-1">
-                      <h3 class="body1 leading-relaxed text-pretty break-words whitespace-normal text-black">
-                        {(() => {
-                          if (
-                            item.type &&
-                            String(item.type)
-                              .toLowerCase()
-                              .includes("exhibition")
-                          ) {
-                            const { location, excerpt } =
-                              getExhibitionParts(item);
-                            return (
-                              <>
-                                {removeSpaceBeforeComma(
-                                  `${item.title}${location ? `, ${location}` : ""}`
-                                )}
-                                {excerpt ? <em>{`. ${excerpt}`}</em> : null}
-                              </>
-                            );
-                          }
-                          return removeSpaceBeforeComma(
-                            `${item.title}${item.place || item.note ? `, ${item.place || item.note}` : ""}${item.note && item.place ? `, ${item.note}` : ""}`
+                              {excerpt ? <em>{`. ${excerpt}`}</em> : null}
+                            </>
                           );
-                        })()}
-                      </h3>
-                      {item.collaboration && (
-                        <div
-                          class="mt-1 text-sm text-gray-600 italic"
-                          set:html={markdownToHtml(item.collaboration)}
-                        />
-                      )}
-                    </div>
+                        }
+                        return removeSpaceBeforeComma(
+                          `${item.title}${item.place || item.note ? `, ${item.place || item.note}` : ""}${item.note && item.place ? `, ${item.note}` : ""}`
+                        );
+                      })()}
+                    </h3>
+                    {item.collaboration && (
+                      <div
+                        class="mt-1 text-sm text-gray-600 italic"
+                        set:html={markdownToHtml(item.collaboration)}
+                      />
+                    )}
+                    {item.classes && item.classes.length ? (
+                      <ul class="mt-1 ml-0 list-inside list-disc text-sm text-gray-700">
+                        {item.classes.map((c) => (
+                          <li>
+                            {c.link ? (
+                              <a
+                                class="text-pretty underline"
+                                href={c.link.href}
+                                {...externalLinkAttrs(c.link.href)}
+                              >
+                                {c.title}
+                              </a>
+                            ) : (
+                              <span class="text-pretty">{c.title}</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
                   </div>
-                ))}
-              </div>
-            </section>
-          ))
-        }
-      </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))
+      }
     </div>
   </main>
 </Resume>
 
-<script>
-  // Only auto-trigger print if not in view mode
-  const urlParams = new URLSearchParams(window.location.search);
-  const isViewMode = urlParams.get("view") === "true";
-  const customFilename = urlParams.get("filename");
-
-  if (!isViewMode) {
-    // Auto-trigger print dialog when page loads
-    window.addEventListener("load", () => {
-      setTimeout(() => {
-        window.print();
-      }, 500);
-    });
-
-    // Close window after printing
-    window.addEventListener("afterprint", () => {
-      window.close();
-    });
-  }
-
-  // Set document title to the custom filename if provided
-  if (customFilename) {
-    document.title = customFilename;
-  }
-</script>
-
 <style>
-  /* Global line-height enforcement */
-  .body1,
-  h2,
-  h3,
-  span,
-  p,
-  div {
+  /* The rest of the site uses optional web fonts. Use the same local faces
+     here with swap so pagination waits for the actual print metrics. */
+  @font-face {
+    font-family: "CV Be Vietnam Pro";
+    src: url("/fonts/be-vietnam-pro-400-normal-latin.woff2") format("woff2");
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: "CV Be Vietnam Pro";
+    src: url("/fonts/be-vietnam-pro-400-italic-latin.woff2") format("woff2");
+    font-style: italic;
+    font-display: swap;
+  }
+
+  @font-face {
+    font-family: "CV Be Vietnam Pro";
+    src: url("/fonts/be-vietnam-pro-700-normal-latin.woff2") format("woff2");
+    font-weight: 700;
+    font-display: swap;
+  }
+
+  main,
+  main * {
+    font-size: 7.5pt !important;
     line-height: 1.5 !important;
   }
 
-  .print-footer {
-    display: none;
+  main {
+    font-family: "CV Be Vietnam Pro", "Be Vietnam Pro", sans-serif;
+    container-type: inline-size;
+  }
+
+  /* Page breaks must be measured without the site-wide entrance animation. */
+  main > * {
+    animation: none;
+  }
+
+  .cv-entry {
+    display: grid;
+    grid-template-columns: clamp(7.5rem, 26%, 12rem) minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+
+  .cv-date {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @container (width < 24rem) {
+    .cv-entry {
+      grid-template-columns: 1fr;
+    }
+
+    .cv-date {
+      font-weight: 600;
+    }
+  }
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .cv-star path {
+      transform-origin: 30px 40px;
+      animation: cv-rotate 30s steps(120, end) infinite;
+    }
+  }
+
+  @keyframes cv-rotate {
+    to { transform: rotate(360deg); }
+  }
+
+  h2 {
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid;
+  }
+
+  header {
+    margin-bottom: 1rem;
+  }
+
+  @media screen {
+    .page-start {
+      padding-top: var(--page-skip);
+    }
   }
 
   @media print {
-    /* Set default font size for print */
-    * {
-      font-size: 7.5pt !important;
+    .page-start {
+      break-before: page;
+      padding-top: var(--paper-margin);
     }
 
-    /* Hide header and footer when printing */
-    header:has(nav),
-    footer {
-      display: none !important;
-    }
-
-    /* Adjust margins for print */
-    main {
-      margin: 0 !important;
-      padding: 0mm !important;
-    }
-
-    /* Prevent page break after header */
-    header {
-      break-after: avoid !important;
-      break-inside: avoid !important;
-      page-break-after: avoid !important;
-      page-break-inside: avoid !important;
-      margin-bottom: 1rem !important;
-    }
-
-    /* Keep all header content together */
-    header * {
-      break-after: avoid !important;
-      break-inside: avoid !important;
-      page-break-after: avoid !important;
-      page-break-inside: avoid !important;
-    }
-
-    /* Ensure main content stays together with header */
-    main > div:first-of-type {
-      break-before: avoid !important;
-      page-break-before: avoid !important;
-    }
-
-    /* Ensure grid container doesn't break from header */
-    .grid.max-w-7xl {
-      break-before: avoid !important;
-      page-break-before: avoid !important;
-    }
-
-    /* Keep individual job entries together, but allow sections to break */
-    section > div > div {
+    header,
+    .cv-entry {
       break-inside: avoid;
-      page-break-inside: avoid;
     }
 
-    /* Avoid breaks between title and content */
+    header,
     h2 {
       break-after: avoid;
-      page-break-after: avoid;
-      line-height: 1.5 !important;
-    }
-
-    h3 {
-      break-after: avoid;
-      page-break-after: avoid;
-      line-height: 1.5 !important;
-    }
-
-    /* Enforce line-height for all text elements */
-    span,
-    p,
-    div {
-      line-height: 1.5 !important;
-    }
-
-    /* Specific line-height for body text */
-    .body1 {
-      line-height: 1.5 !important;
-    }
-
-    /* Single column for print */
-    .grid-cols-1.lg\\:grid-cols-2 {
-      grid-template-columns: 1fr !important;
-    }
-
-    /* Print-only footer (transparent, no padding) */
-    .print-footer {
-      display: flex !important;
-      position: fixed !important;
-      right: 0 !important;
-      bottom: 0 !important;
-      left: 0 !important;
-      justify-content: space-between !important;
-      align-items: center !important;
-      z-index: 9999 !important;
-      border-top: none !important;
-      background: transparent !important;
-      padding: 0 !important;
-      pointer-events: none !important;
-      color: #666 !important;
-      font-size: 10px !important;
-    }
-
-    /* print spacer: explicit block at the end of main that ensures footer-safe area */
-    .print-spacer {
-      display: block !important;
-      visibility: visible !important;
-      height: 80mm !important;
-    }
-
-    .space-y-6 > * + * {
-      margin-top: 0.5rem !important;
-    }
-
-    body h2 {
-      margin-bottom: 0.5rem !important;
-      border-bottom: 1px solid #000 !important;
     }
   }
 </style>

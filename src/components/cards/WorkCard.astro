@@ -16,25 +16,14 @@ import DraggableCard from "@/components/global/DraggableCard.astro";
 import Media from "@/components/utils/Media.astro";
 import Iframe from "@/components/utils/Iframe.astro";
 import Swiper from "@/components/utils/Swiper.astro";
-import { getLabEntries } from "@/data/contentSources.js";
 import { parseMarkdown } from "@/utils/markdown.js";
 import ExternalLinkArrow from "@/components/utils/ExternalLinkArrow.astro";
 import { externalLinkAttrs } from "@/utils/externalLinks.js";
 
-let finalContent;
-
-const labEntries = await getLabEntries();
-
 const cardBackground = background ?? "transparent";
 const cardTextColor = textColor ?? "inherit";
 
-if (href === "lab") {
-  finalContent = labEntries.find((item) => item.image === targetName);
-} else {
-  finalContent = work;
-}
-
-const mediaSourceRaw = finalContent?.image || targetName;
+const mediaSourceRaw = work?.image || targetName;
 const mediaSource =
   typeof mediaSourceRaw === "string"
     ? mediaSourceRaw.replace(/\[(?:video|image|dark)\]/gi, "").trim()
@@ -50,7 +39,7 @@ const mediaScale = mediaIsVideo ? 1 : 1.03;
 const mediaClassName = mediaIsVideo ? "" : "h-full";
 
 const headingLabel = linkContent || title || "";
-const panelText = finalContent?.description || body || description || "";
+const panelText = work?.description || body || description || "";
 const panelHtml = panelText ? parseMarkdown(panelText) : "";
 const hasCustomBackground =
   typeof background === "string" &&
@@ -94,7 +83,7 @@ const panelStyle = hasCustomBackground
           <div class={mediaWrapperClass}>
             <Media
               src={mediaSource}
-              alt={finalContent?.description || description || ""}
+              alt={work?.imageAlt}
               isVideo={mediaIsVideo}
               usePoster={false}
               fit={mediaFit}

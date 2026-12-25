@@ -8,6 +8,13 @@ from urllib.parse import urljoin, urlsplit, unquote, parse_qs
 root = Path(sys.argv[1] if len(sys.argv) > 1 else 'dist')
 errors, checked = set(), set()
 
+# The old Lab files must stay out of both the Astro and adapter outputs,
+# including direct media URLs that would bypass removal of the page.
+for retired in ('lab', 'lab.html', 'assets/lab', 'assets/posters/lab',
+                'assets/og/pages/lab.jpg', 'assets/thumbnails/lab.jpg'):
+    if (root / retired).exists():
+        sys.exit(f'Retired Lab content in public output: {retired}')
+
 class Page(HTMLParser):
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)

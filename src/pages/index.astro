@@ -7,7 +7,7 @@ import ListCard from "@/components/cards/ListCard.astro";
 import CustomCard from "@/components/cards/CustomCard.astro";
 import InstagramCard from "@/components/cards/InstagramCard.astro";
 import LinkCard from "@/components/cards/LinkCard.astro";
-import { SITE_TITLE, SITE_DESCRIPTION } from "@/consts";
+import { SITE_TITLE, HOME_INTRO } from "@/consts";
 import {
   getHomepageEntries,
   getWorkGlossaryEntries,
@@ -47,9 +47,9 @@ function featuredWorkToCard(entry, index) {
   const order = Number(entry.homepageOrder);
   const year = entry.date || entry.year;
   const kind = Array.isArray(entry.kind)
-    ? entry.kind.join(" · ")
-    : String(entry.kind || "").replace(/\s*,\s*/g, " · ");
-  const metadata = [year, kind].filter(Boolean).join(" · ");
+    ? entry.kind.join(", ")
+    : String(entry.kind || "").replace(/\s*,\s*/g, ", ");
+  const metadata = [year, kind].filter(Boolean).join(" — ");
 
   return {
     type: "WorkCard",
@@ -153,7 +153,7 @@ function resolveHref(entry) {
 
 <BasicLayout
   title={SITE_TITLE}
-  description={SITE_DESCRIPTION}
+  description={`${HOME_INTRO} They build open-source tools for publishing with code.`}
   image={`/assets/og/pages/index.jpg`}
 >
   <main
@@ -162,7 +162,8 @@ function resolveHref(entry) {
     data-static-entrance
     class="relative isolate grid h-auto w-full grid-cols-1 items-center justify-items-center gap-y-[8vw] overflow-hidden p-[var(--page-margin)] py-20 sm:grid-cols-2"
   >
-    <h1
+    <div
+      aria-hidden="true"
       class="responsive-title fixed top-10 -z-10 w-full self-center leading-tight -tracking-[.095em] max-sm:inset-x-[var(--page-margin)] max-sm:w-auto sm:absolute"
     >
       <span>Solidarity</span>
@@ -174,7 +175,7 @@ function resolveHref(entry) {
       <span>Making</span>
       <span>And</span>
       <span>More</span>
-    </h1>
+    </div>
 
     {
       cards.map((entry, index) => {
@@ -194,9 +195,10 @@ function resolveHref(entry) {
               variant={entry.variant}
               body={entryBody}
               links={[
-                { label: "Work", href: "/work/" },
-                { label: "Research", href: "/research/" },
-                { label: "Teach", href: "/teaching/" },
+                { node: "software", label: "Work", href: "/work/" },
+                { node: "commons", label: "Research", href: "/research/" },
+                { node: "community", label: "Teach", href: "/teaching/" },
+                { node: "munus", label: "Munus", href: "/about/", title: "About Munus Shih" },
               ]}
             />
           );

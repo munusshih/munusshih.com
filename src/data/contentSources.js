@@ -1,9 +1,9 @@
+import { eventStatus, homepageEventStatus } from "./eventStatus.js";
 import { repairContentLinks } from "../utils/contentLinks.js";
 import Press from "@/docs/press.yml";
 import Events from "@/docs/events.yml";
 import Experiences from "@/docs/experiences.yml";
 import Education from "@/docs/education.yml";
-import Lab from "@/docs/lab.yml";
 import Homepage from "@/docs/homepage.yml";
 import Writing from "@/docs/writing.yml";
 import Teaching from "@/docs/teaching.yml";
@@ -31,11 +31,6 @@ const DATASETS = {
     fallback: Education,
     defaultTab: "Education",
     urlEnvKeys: ["EDUCATION_SHEET_URL"],
-  },
-  lab: {
-    fallback: Lab,
-    defaultTab: "Lab",
-    urlEnvKeys: ["LAB_SHEET_URL"],
   },
   writing: {
     fallback: Writing,
@@ -411,7 +406,7 @@ export async function getPressEntries() {
 }
 
 export async function getEventEntries() {
-  return loadDataset("events");
+  return (await loadDataset("events")).map((entry) => eventStatus(entry));
 }
 
 export async function getExperienceEntries() {
@@ -422,12 +417,8 @@ export async function getEducationEntries() {
   return loadDataset("education");
 }
 
-export async function getLabEntries() {
-  return loadDataset("lab");
-}
-
 export async function getHomepageEntries() {
-  return loadDataset("homepage");
+  return (await loadDataset("homepage")).map(homepageEventStatus);
 }
 
 export async function getWritingEntries() {

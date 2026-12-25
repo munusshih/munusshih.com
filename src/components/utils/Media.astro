@@ -2,7 +2,6 @@
 // Media.astro
 const {
   src,
-  alt = "",
   isVideo = false,
   fit = "cover",
   minimumCoverAspectRatio,
@@ -12,11 +11,14 @@ const {
   widthAuto = false,
   usePoster = true,
   placeholder = true,
+  priority = false,
 } = Astro.props;
 import { normalizeMediaSrc, posterFromMediaSrc } from "@/scripts/mediaPath.js";
 import { localMediaPath, mediaDimensions } from "@/utils/mediaMetadata.js";
+import { mediaDescriptions } from "@/data/mediaDescriptions.js";
 import { getImage } from "astro:assets";
 const resolvedSrc = normalizeMediaSrc(src);
+const alt = Astro.props.alt ?? mediaDescriptions[resolvedSrc] ?? "";
 const possiblePoster = posterFromMediaSrc(resolvedSrc);
 const posterSrc = possiblePoster?.startsWith("/") && !localMediaPath(possiblePoster) ? undefined : possiblePoster;
 const dimensions = await mediaDimensions(resolvedSrc, Boolean(isVideo));
@@ -54,7 +56,7 @@ const fitClass = fit === "contain" && !cropImage ? "object-contain" : "object-co
       webkit-playsinline
       class={`media ${placeholderClass} *:h-auto ${widthAuto ? "w-auto" : "w-full"} ${fitClass} ${cropped ? "[clip-path:inset(-3px)]" : ""} ${className}`}
       style={{ transform: `scale(${scaling})`, aspectRatio: fallbackRatio }}
-      alt={alt}
+      aria-label={alt || undefined}
     >
       Your browser does not support the video tag.
     </video>
@@ -70,7 +72,8 @@ const fitClass = fit === "contain" && !cropImage ? "object-contain" : "object-co
       width={dimensions.width}
       height={dimensions.height}
       alt={alt}
-      loading="lazy"
+      loading={priority ? "eager" : "lazy"}
+      fetchpriority={priority ? "high" : undefined}
       decoding="async"
       style={{ aspectRatio: fallbackRatio }}
       class={`media ${placeholderClass} h-auto ${widthAuto ? "w-auto" : "w-full"} ${fitClass} ${cropped ? "[clip-path:inset(-3px)]" : ""} ${className}`}
@@ -79,7 +82,7 @@ const fitClass = fit === "contain" && !cropImage ? "object-contain" : "object-co
   )
 }
 
-{isVideo && <noscript><video src={resolvedSrc} poster={usePoster ? posterSrc : undefined} width={dimensions.width} height={dimensions.height} controls muted playsinline preload="none" class={`media w-full ${fitClass} ${className}`}></video><style>video[data-lazy-video] { display: none; }</style></noscript>}
+{isVideo && <noscript><video aria-label={alt || undefined} src={resolvedSrc} poster={usePoster ? posterSrc : undefined} width={dimensions.width} height={dimensions.height} controls muted playsinline preload="none" class={`media w-full ${fitClass} ${className}`}></video><style>video[data-lazy-video] { display: none; }</style></noscript>}
 
 <script>
   import "@/scripts/lazyMedia.js";

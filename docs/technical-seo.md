@@ -9,17 +9,35 @@ The calendar booking utility, decorative pattern sketch and error pages have `no
 ## Verification
 
 1. Run `npx astro build && node scripts/finalizeVercelRoutes.mjs` to build from the current content sources without running the YAML-writing preparation scripts.
-2. Run `npm run test:seo` for canonicalization and video lifecycle behavior.
-3. Run `npm run verify:seo`. Optionally pass `--baseline /path/to/original/build --output /path/to/report.json` to compare server-rendered text and descriptions against an original build.
-4. For a preview build, run `VERCEL_ENV=preview npx astro build` and `npm run verify:seo -- --preview`.
+2. Run `npm run test:seo` for canonicalization, Vercel routes, event status and video lifecycle behavior.
+3. Run `npm run verify:seo` to check generated HTML, JSON-LD, robots.txt, sitemap membership, local links and media labels. Run `npm run verify:assets` for missing local files. Optionally pass `--baseline /path/to/original/build --output /path/to/report.json` to compare server-rendered text and descriptions against an original build.
+4. For a preview build, run `VERCEL_ENV=preview npx astro build && node scripts/finalizeVercelRoutes.mjs` and `npm run verify:seo -- --preview`. Check the adapter copy with `npm run verify:seo -- --preview --dir .vercel/output/static`.
 5. Verify deployed canonical pages return HTTP 200, unknown routes return 404, utility pages are noindex, sitemap URLs return 200, and host/slash redirects are permanent and preserve paths and query strings.
 6. Check desktop and mobile rendering. Scroll videos into/out of view; deferred video sources must be attached only when visible, playback must pause offscreen and on hidden tabs, and images must load through the Vercel optimization endpoint. A noscript fallback supplies video controls.
 
 The initial pass checked 27 rendered routes and 24 sitemap URLs, preserved their text and descriptions, deferred 163 video elements across all pages, and supplied dimensions to 79 images. Responsive optimization applies to supported, locally available raster images in the shared Media component. Remote images and animated GIFs retain their original sources.
 
+## Identity and content checks
+
+The homepage and About share one Person at `https://munusshih.com/about/#person`. Edit the biography in `src/docs/about/about-munus.md`. Verify individual profile links against About before changing `sameAs` in `src/data/structuredData.js` and the expected profile set in the verifier. The project and research records reference the same contributor. Keep original collaborator credits in the project content.
+
+About uses one canonical URL, `/about/`. The language control above the bio switches between two articles in the same HTML in every build. Edit the Traditional Chinese version in `src/docs/about/about-munus.zh-Hant.md`. Keep the navigation, contact information and CV independent of this control. There is no second language URL to include in the sitemap or hreflang tags. The English introduction uses Munus Shih (he/they). Use 木那斯 in Traditional Chinese.
+
+The optional build variable `ABOUT_PROFILE_ALIAS` adds a second name only to the public JSON-LD on About. Anyone can read that value in the rendered HTML. Leave the variable unset to publish just the preferred name. Keep the additional name out of the repository, shared Person, page text, social previews and image labels.
+
+Research renders each description once. Browsers with `::details-content` support show its first lines in the closed disclosure. Other browsers show the full description when expanded. Check both states with a keyboard. The shared Media component uses file-specific descriptions in `src/data/mediaDescriptions.js` when a component supplies no explicit alternative. An explicit empty alt remains decorative.
+
+Event corrections run after loading either the live sheet or the local YAML. A static build reflects event dates at build time. The old Solidarity AI announcement has a narrowly scoped replacement so later edits to the card take precedence.
+
 ## Existing follow-up work
 
-Copy-related metadata remains separate: `/ci2` and `/pcd` currently have empty meta descriptions. Several pages have multiple H1 elements from the site header and page sections; this does not block indexing. Some MDX image references have no matching local source asset (for example GOCA image names); do not substitute different artwork without a confirmed mapping. Content loading currently falls back to checked-in Lab data when the configured sheet tab returns 400. Search Console submission, ownership and field Core Web Vitals must be verified in the account; local tests cannot establish them.
+Set `publishPage: false` in a work entry to omit its detail page and sitemap URL. This defaults to `true`. The `archived` field still controls the Work listing, and Archive buttons keep their external destinations. Before restoring a detail page, replace any Data Designer sample material and verify the project's summary, media and credits.
+
+Search Console submission, ownership, field Core Web Vitals and deployed headers need separate verification after an authorized release.
+
+## Retired Lab page
+
+The portfolio no longer queries the missing Lab sheet tab. Its former route, YAML, component and dedicated media live under `archive/lab/`, outside the published site. Requests to `/lab/` use the normal 404 page. Keep Lab out of the sitemap and static assets. Courses such as Critical Computation (Lab) remain part of Teaching.
 
 ## Canonical recovery (2026-10-09)
 

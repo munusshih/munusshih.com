@@ -6,13 +6,13 @@ import Card from "@/components/Card.astro";
 import Column from "@/components/Column.astro";
 import Hero from "@/components/Hero.astro";
 import Overscroll from "@/components/global/Overscroll.astro";
-const { title, description, image, activeNavHref } = Astro.props;
+const { title, description, image, activeNavHref, structuredData } = Astro.props;
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
-    <BaseHead title={title} description={description} image={image} />
+    <BaseHead title={title} description={description} image={image} structuredData={structuredData} />
     <script is:inline>
       window.addEventListener("pagereveal", function (event) {
         try {

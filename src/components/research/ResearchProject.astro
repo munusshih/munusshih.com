@@ -51,18 +51,13 @@ const imageCropTolerance = 1 / 6;
         </p>
         {
           !backlog && (
-            <>
-              <div class="description-preview" aria-hidden="true" inert>
-                <div class="heading3 leading-snug" set:html={descriptionHtml} />
-              </div>
-              <span class="disclosure-icon" aria-hidden="true" />
-            </>
+            <span class="disclosure-icon" aria-hidden="true" />
           )
         }
       </ProjectHeading>
       <div class="project-copy">
         <div
-          class="heading3 space-y-3 leading-snug"
+          class="project-description heading3 space-y-3 leading-snug"
           set:html={descriptionHtml}
         />
         {
@@ -218,17 +213,35 @@ const imageCropTolerance = 1 / 6;
     padding-bottom: 0.375rem;
   }
 
-  .description-preview {
-    mask-image: linear-gradient(to bottom, black 25%, transparent 100%);
-    margin-top: 0.85rem;
-    block-size: 3.2rem;
-    overflow: clip;
-  }
+  /* Show a clipped portion of the real description over the closed summary.
+     Older browsers retain the native disclosure without a preview. */
+  @supports selector(details::details-content) {
+    details:not([open]) {
+      position: relative;
+      --preview-height: 3.2rem;
+    }
 
-  details[open] .description-preview {
-    opacity: 0;
-    margin-top: 0;
-    block-size: 0;
+    details:not([open])::details-content {
+      content-visibility: visible;
+    }
+
+    details:not([open]) .disclosure-icon {
+      margin-top: calc(0.85rem + var(--preview-height) + 0.75rem);
+    }
+
+    details:not([open]) .project-copy {
+      position: absolute;
+      inset: auto 0 1.6rem;
+      padding: 0;
+      block-size: var(--preview-height);
+      overflow: clip;
+      pointer-events: none;
+      mask-image: linear-gradient(to bottom, black 25%, transparent 100%);
+    }
+
+    details:not([open]) .project-copy > :not(.project-description) {
+      display: none;
+    }
   }
 
   .disclosure-icon {
@@ -361,13 +374,6 @@ const imageCropTolerance = 1 / 6;
 
     .project-preview :global(.swiper-slide) {
       transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .description-preview {
-      transition:
-        block-size 400ms cubic-bezier(0.22, 1, 0.36, 1),
-        margin-top 400ms cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 200ms ease;
     }
 
     details[open] .project-copy {

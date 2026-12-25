@@ -9,7 +9,7 @@ import ExternalLinkArrow from "@/components/utils/ExternalLinkArrow.astro";
 import { externalLinkAttrs } from "@/utils/externalLinks.js";
 import { researchProjects } from "@/data/research";
 
-import { SITE_TITLE, SITE_DESCRIPTION } from "@/consts";
+import { SITE_TITLE } from "@/consts";
 
 import { getCollection } from "astro:content";
 const researchIds = new Set(researchProjects.map(({ id }) => id));
@@ -22,12 +22,18 @@ const allTags = [
   ),
 ];
 
+// Use source filename order for equal dates, independent of Astro's load order.
+workItems.sort((a, b) => {
+  const left = a.filePath ?? a.id;
+  const right = b.filePath ?? b.id;
+  return left < right ? -1 : left > right ? 1 : 0;
+});
 const sortedWorkItems = sortByDate(workItems, "desc");
 ---
 
 <BasicLayout
   title={`Work — ${SITE_TITLE}`}
-  description={SITE_DESCRIPTION}
+  description="Selected work by Munus Shih across visual identity, interactive websites, generative design, and installations, from the New Museum to Guanxi, Taiwan."
   image={`/assets/og/pages/work.jpg`}
 >
   <main id="main-content" tabindex="-1" class="w-full">
@@ -59,8 +65,8 @@ const sortedWorkItems = sortByDate(workItems, "desc");
           .filter((item) => item.data.archived === false)
           .map((item) => (
             <a
-              href={item.data.elink ? item.data.elink : `/${item.id}`}
-              {...externalLinkAttrs(item.data.elink ? item.data.elink : `/${item.id}`)}
+              href={item.data.elink || (item.data.publishPage ? `/${item.id}/` : undefined)}
+              {...externalLinkAttrs(item.data.elink)}
               class="fade-in !no-underline"
               key={item.data.title}
             >
@@ -102,7 +108,6 @@ const sortedWorkItems = sortByDate(workItems, "desc");
                               colStart ? `${colStart}` : "aspect-square"
                             }
                             src={image}
-                            alt={item.data.description}
                             isVideo={image.match(/\.(mp4|webm|ogg)$/i)}
                             cropped={index === 0}
                             key={index}
@@ -117,7 +122,6 @@ const sortedWorkItems = sortByDate(workItems, "desc");
                         <Media
                           className="aspect-square"
                           src={item.data.images[0]}
-                          alt={item.data.description}
                           isVideo={item.data.images[0].match(
                             /\.(mp4|webm|ogg)$/i,
                           )}
@@ -134,6 +138,7 @@ const sortedWorkItems = sortByDate(workItems, "desc");
     </section>
 
     <h2
+      id="archive"
       class="section-title fade-in w-full self-center leading-tight tracking-[-0.1em] [--title-scale:0.3]"
     >
       Archive
@@ -175,7 +180,6 @@ const sortedWorkItems = sortByDate(workItems, "desc");
                         <Media
                           className="!h-full"
                           src={image}
-                          alt={item.data.description}
                           isVideo={image.match(/\.(mp4|webm|ogg)$/i)}
                           cropped={index === 0}
                         />
@@ -187,7 +191,6 @@ const sortedWorkItems = sortByDate(workItems, "desc");
                     <div>
                       <Media
                         src={item.data.images[0]}
-                        alt={item.data.description}
                         isVideo={item.data.images[0].match(
                           /\.(mp4|webm|ogg)$/i,
                         )}

@@ -31,11 +31,6 @@ const datasets = [
     columns: ["title", "date", "place", "note", "link"],
   },
   {
-    name: "lab",
-    source: join(rootDir, "src/docs/lab.yml"),
-    columns: ["description", "href", "image", "imageAlt", "tags"],
-  },
-  {
     name: "homepage",
     source: join(rootDir, "src/docs/homepage.yml"),
     columns: [

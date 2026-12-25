@@ -5,13 +5,14 @@ import "@/styles/global.css";
 import "@/styles/siteFonts.css";
 // import { ClientRouter } from "astro:transitions";
 import LoadingIndicator from "astro-loading-indicator/component";
-import aboutBio from "@/docs/about/about-munus.md?raw";
-import { canonicalUrl, isIndexablePath, isPreviewDeployment } from "@/utils/seo.js";
+import { person } from "@/data/structuredData.js";
+import { canonicalUrl, isErrorPath, isIndexablePath, isPreviewDeployment } from "@/utils/seo.js";
 
 interface Props {
   title: string;
   description: string;
   image?: string;
+  structuredData?: object;
 }
 
 const canonicalURL = canonicalUrl(Astro.url.pathname);
@@ -19,77 +20,9 @@ const noindex = isPreviewDeployment() || !isIndexablePath(Astro.url.pathname);
 
 const { title, description, image = "/assets/profile.jpg" } = Astro.props;
 
-const bioDescription = aboutBio.split(/\n\s*\n/)[0].replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
-const personId = canonicalUrl("/about") + "#person";
-const person = {
-  "@context": "https://schema.org",
-  "@type": "Person",
-  "@id": personId,
-  name: "Munus Shih",
-  alternateName: "木那斯",
-  description: bioDescription,
-  url: canonicalUrl("/about"),
-  image: canonicalUrl("/assets/about/m-station.webp"),
-  jobTitle: "Assistant Professor",
-  affiliation: { "@type": "EducationalOrganization", name: "Pratt Institute", url: "https://www.pratt.edu" },
-  knowsAbout: [
-    "Creative Coding",
-    "Generative Art",
-    "Data Visualization",
-    "Creative Technology",
-  ],
-  worksFor: {
-    "@type": "EducationalOrganization",
-    name: "Pratt Institute",
-    url: "https://www.pratt.edu",
-  },
-  address: {
-    "@type": "PostalAddress",
-    addressLocality: "Brooklyn",
-    addressRegion: "NY",
-    addressCountry: "US",
-  },
-  alumniOf: {
-    "@type": "EducationalOrganization",
-    name: "Parsons School of Design",
-    url: "https://www.newschool.edu/parsons/",
-  },
-  sameAs: [
-    "https://www.pratt.edu/people/munus-shih/",
-    "https://teaching.munusshih.com",
-    "https://github.com/munusshih",
-    "https://www.instagram.com/munusshih/",
-    "https://www.facebook.com/munusshih",
-    "https://linkedin.com/in/munusshih", // if public
-    "https://www.newmuseum.org/person/munus-niktari/",
-    "https://tisch.nyu.edu/itp/events/spring-2023/itp-ima-thursday-night-talk-p5-js-Community-Salon.html", // if relevant to your work
-    "https://www.informationisbeautifulawards.com/showcase/7086-image-of-the-studio-data-designer-visualizer",
-    "https://medium.com/processing-foundation/begincontour-%E5%BE%9E%E7%AD%89%E9%AB%98%E7%B7%9A%E9%96%8B%E5%A7%8B-a-critical-anti-colonial-and-intersectional-pedagogy-to-taiwanese-creative-f44d67fd0ccb", // optional, if work is hosted there
-    "https://sessionize.com/s/munusshih/tai-wan-ku-er-sheng-yin-di-tu-cong-she-ji-fa-xiang/81261",
-  ],
-};
-
-const aboutPage = Astro.url.pathname.replace(/\/$/, "") === "/about";
-const structuredData = aboutPage ? {
-  "@context": "https://schema.org",
-  "@type": "ProfilePage",
-  "@id": canonicalURL + "#profile",
-  url: canonicalURL,
-  mainEntity: person,
-} : person;
-
-const showStructuredData =
-  Astro.url.pathname === "/" || Astro.url.pathname.replace(/\/$/, "") === "/about";
+const structuredData = canonicalURL === canonicalUrl("/") ? person : Astro.props.structuredData;
+const isErrorPage = isErrorPath(Astro.url.pathname);
 ---
-
-{
-  showStructuredData && (
-    <script
-      type="application/ld+json"
-      set:html={JSON.stringify(structuredData)}
-    />
-  )
-}
 
 <!-- Global Metadata -->
 <meta charset="utf-8" />
@@ -107,7 +40,7 @@ const showStructuredData =
 <link rel="preload" href="/fonts/source-code-pro-200-900-normal-latin.woff2" as="font" type="font/woff2" crossorigin />
 
 <!-- Canonical URL -->
-<link rel="canonical" href={canonicalURL} />
+{!isErrorPage && <link rel="canonical" href={canonicalURL} />}
 {noindex && <meta name="robots" content="noindex, follow" />}
 
 <!-- Primary Meta Tags -->
@@ -120,18 +53,27 @@ const showStructuredData =
 <!-- <LoadingIndicator color="#0000ff" animationDuration={500} /> -->
 
 <!-- Open Graph / Facebook -->
-<meta property="og:type" content="website" />
-<meta property="og:url" content={canonicalURL} />
+<meta property="og:type" content={structuredData?.["@type"] === "ProfilePage" ? "profile" : "website"} />
+{!isErrorPage && <meta property="og:url" content={canonicalURL} />}
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:image" content={new URL(image, canonicalURL)} />
 
 <!-- Twitter -->
 <meta property="twitter:card" content="summary_large_image" />
-<meta property="twitter:url" content={canonicalURL} />
+{!isErrorPage && <meta property="twitter:url" content={canonicalURL} />}
 <meta property="twitter:title" content={title} />
 <meta property="twitter:description" content={description} />
 <meta property="twitter:image" content={new URL(image, canonicalURL)} />
+
+{
+  structuredData && (
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify({ "@context": "https://schema.org", ...structuredData }).replace(/</g, "\\u003c")}
+    />
+  )
+}
 
 <script is:inline>
   (() => {

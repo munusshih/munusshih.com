@@ -36,7 +36,6 @@ const WORK_FILE_RE = /\.(md|mdx)$/i;
 const PAGE_SOURCES = {
   index: "/assets/thumbnails/index.jpg",
   about: "/assets/about/m-station.webp",
-  lab: "/assets/thumbnails/lab.jpg",
   work: "/assets/work/Todd/Unearthing Air from Nikki.mp4",
   research: "/assets/research/p5-book/parametric-flipbook.webp",
   teaching: "/assets/teaching/graduate-studio-technology-b/graduate-studio-technology-b-01.jpg",

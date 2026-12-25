@@ -1,4 +1,6 @@
 ---
+import { projectData } from "@/data/structuredData.js";
+import { canonicalUrl } from "@/utils/seo.js";
 import BasicLayout from "./Basic.astro";
 import NextProject from "@/components/NextProject.astro";
 import { toTitleCase } from "@/scripts/typography";
@@ -16,6 +18,7 @@ import Media from "@/components/utils/Media.astro";
 
 const {
   title,
+  seoDescription,
   description,
   excerpt,
   buttons = [],
@@ -38,8 +41,8 @@ const parsedCredit = credit
   ? parseMarkdown(credit, { gfm: true }).replace(/<(\/?)h3\b/g, "<$1h2")
   : null;
 const parsedExcerpt =
-  parsedDescription?.match(/<p>(.*?)<\/p>/s)?.[1].replace(/<[^>]+>/g, "") ||
-  excerpt?.trim();
+  excerpt?.trim() ||
+  parsedDescription?.match(/<p>(.*?)<\/p>/s)?.[1].replace(/<[^>]+>/g, "");
 const parsedRecognition = recognition.map((item) => parseMarkdownInline(item));
 const heroSrc = normalizeMediaSrc(heroImage);
 const heroPoster = posterFromMediaSrc(heroImage);
@@ -61,9 +64,10 @@ const socialImage = heroImage
 
 <BasicLayout
   title={`${title} — ${SITE_TITLE}`}
-  description={parsedExcerpt}
+  description={seoDescription || parsedExcerpt}
   image={socialImage}
   activeNavHref="/work/"
+  structuredData={projectData(title, canonicalUrl(Astro.url.pathname))}
 >
   <main id="main-content" tabindex="-1">
     <div
@@ -94,7 +98,6 @@ const socialImage = heroImage
     <div class="fade-in m-auto flex justify-center pt-10">
       <Media
         src={heroSrc}
-        alt=""
         fadeIn={false}
         widthAuto={true}
         isVideo={/\.(mp4|webm|ogg|mov|m4v)(?:$|[?#])/i.test(heroSrc)}

@@ -89,7 +89,6 @@ const ogImagesAreHealthy = () => {
   const requiredPages = [
     "index.jpg",
     "about.jpg",
-    "lab.jpg",
     "work.jpg",
     "teaching.jpg",
     "resume.jpg",

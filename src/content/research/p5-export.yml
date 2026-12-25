@@ -2,11 +2,12 @@ title: p5.export
 startDate: May 2026
 tags: [Tools]
 description: >-
-  A p5.js add-on for exporting sketches as still images, animations, video, vector graphics,
-  PDFs, and 3D models. It works with p5.js 1.x and 2.x and offers both a JavaScript API and an
-  optional panel for choosing formats and export settings inside a running sketch.
+  Use p5.export to save a p5.js sketch as a high-resolution PNG, an SVG drawing, or a PDF.
+  Record an animation as a GIF or MP4, or export a 3D model as an STL or OBJ file.
+  The library works with p5.js 1.x and 2.x. Choose settings in the sketch’s optional
+  export panel or call the export functions directly in JavaScript.
 link: https://editor.p5js.org/munusshih/full/p0vgOdirD
-linkLabel: Try the demo
+linkLabel: Try p5.export in the p5.js editor
 og: "[video] https://github.com/munusshih/p5.export"
 links:
   - label: Source code
@@ -15,6 +16,6 @@ links:
     url: https://www.npmjs.com/package/@munusshih/p5.export
 images:
   - src: live-demo.webp
-    alt: A looping line sketch next to the export controls in the p5.js Web Editor
+    alt: A looping line sketch beside the p5.export panel with PNG selected
   - src: site-scroll.mp4
     alt: Website walkthrough for p5.export

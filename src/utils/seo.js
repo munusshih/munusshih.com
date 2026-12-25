@@ -5,9 +5,13 @@ export function canonicalUrl(pathname) {
   return new URL(path === "/" || /\.[^/]+$/.test(path) ? path : path + "/", CANONICAL_ORIGIN).href;
 }
 
+export function isErrorPath(pathname) {
+  return ["/404", "/404.html", "/500"].includes(pathname.replace(/\/+$/, ""));
+}
+
 export function isIndexablePath(pathname) {
   const path = pathname.replace(/\/+$/, "") || "/";
-  return !["/404", "/404.html", "/500", "/calendar", "/sketches/pattern"].includes(path)
+  return !isErrorPath(path) && !["/calendar", "/sketches/pattern"].includes(path)
     && !path.startsWith("/api/");
 }
 
