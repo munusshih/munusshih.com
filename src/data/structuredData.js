@@ -44,6 +44,7 @@ export const person = {
     "https://www.pratt.edu/people/munus-shih/",
     "https://platform.coop/people/munus-shih/",
     "https://github.com/munusshih",
+    "https://orcid.org/0009-0002-7314-1587",
     "https://www.instagram.com/munusshih/",
     "https://linkedin.com/in/munusshih",
   ],
